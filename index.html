@@ -13,8 +13,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=EB+Garamond:wght@400;500&family=IBM+Plex+Mono:wght@400&family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body data-site="portfolio">
 <!--
+  data-site：portfolio＝作品網站（這份）；shop＝購物網站（build 時由這份自動產生 dist/shop/index.html，路徑改成 ../）
   index.html 只放「結構」。
   · 外觀 → assets/style.css
   · 行為 → assets/app.js
@@ -76,6 +77,8 @@
 <section id="v-bag" class="vw" hidden></section>
 <section id="v-checkout" class="vw" hidden></section>
 <section id="v-order" class="vw" hidden></section>
+<section id="v-item" class="vw" hidden></section>
+<section id="v-info" class="vw" hidden></section>
 
 <section id="v-about" hidden>
   <img class="hero" id="a-img" alt="">
@@ -120,6 +123,7 @@
   <div class="b"><div class="up">Specifications</div><p id="s-spec"></p></div>
   <div class="b" id="s-optrow" hidden><div class="up">Format</div><div><select id="s-opt" aria-label="Option"></select></div></div>
   <div class="b"><div class="up">Price</div><p id="s-price"></p></div>
+  <div class="b" id="s-shop" hidden><div></div><p class="v"></p></div>
   <div class="act">
     <button type="button" class="buy" id="s-bag"></button>
     <a class="buy" id="s-enq" hidden></a>

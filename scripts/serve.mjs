@@ -17,6 +17,7 @@ const MIME = {
 http.createServer(async (req, res) => {
   try {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p === '/shop') { res.writeHead(301, { Location: '/shop/' }).end(); return; }   // 購物網站：/shop → /shop/（相對路徑才正確）
     if (p.endsWith('/')) p += 'index.html';
     const file = path.join(ROOT, path.normalize(p));
     if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }

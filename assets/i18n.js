@@ -32,7 +32,7 @@
     /* 頂欄／導覽（洽詢另外處理：手機版維持英文） */
     "Overview": "總覽", "Index": "索引", "Work": "作品", "Archive": "典藏", "Shop": "商品", "Editions": "實體作品",
     "Digital Files": "數位檔案", "About": "關於", "Bag": "購物車", "Saved": "收藏", "Saved ✓": "已收藏", "Save": "收藏",
-    "Home": "回首頁", "Back": "返回", "Main": "主選單", "Series": "系列", "Product type": "商品類型", "Info": "說明",
+    "Home": "回首頁", "Back": "返回", "Main": "主選單", "Series": "系列", "Product type": "商品類型", "Info": "購買須知",
     "Back to top": "回到頂端", "Close": "關閉", "Language": "語言",
     /* 頁尾 */
     "Newsletter": "電子報", "Subscribe to The Dispatch: new work, shop updates, and the notes behind the pictures.": "訂閱《Dispatch》，第一時間收到新作、商品上架與創作筆記。",
@@ -75,6 +75,18 @@
     "You receive payment instructions by email.": "你會收到說明付款方式的電子郵件。", "You receive payment instructions.": "你會收到說明付款方式的訊息。",
     "We pack and ship your order, or send your digital files.": "我們會包裝並寄出商品，或把數位檔寄給你。",
     "We send your digital files after payment.": "付款完成後，我們會把數位檔寄給你。",
+    /* 兩個網站之間的連結 */
+    "Shop ↗": "商品 ↗", "← Work": "← 作品", "View Work ↗": "查看作品 ↗", "View series in Work ↗": "到作品網站看整個系列 ↗",
+    "Available as Edition ↗": "可購買 ↗", "Available as Digital File ↗": "可購買 ↗",
+    /* 購物網站：作品頁 */
+    "Available": "可購買", "Availability": "庫存", "Type": "類型", "Edition": "版數", "Delivery": "交付方式",
+    "Shipped from the studio": "由工作室寄出", "Delivered by email": "以電子郵件交付",
+    /* 購物網站：購買須知 */
+    "Every order is a request first. We confirm availability and shipping by email, then send payment details.": "每筆訂單都先是申請。我們會用電子郵件確認庫存和運費，再告訴你付款方式。",
+    "Contact": "聯絡",
+    /* 購物網站：訂單單據 */
+    "Order request": "訂單申請", "No.": "編號", "Date": "日期", "For": "訂購人", "From": "寄件", "Item": "品項", "Qty": "數量",
+    "Title": "作品名稱", "Status": "狀態", "Note": "備註", "Sent — awaiting confirmation": "已寄出・等待確認", "Not sent yet": "尚未寄出",
   };
   const PATTERNS = [
     [/^Saved \((\d+)\)$/, (m) => `收藏 (${m[1]})`],
@@ -96,6 +108,8 @@
     [/^(\d+) business days?$/, (m) => `${m[1]} 個工作天`],
     [/^(\d+)[–-](\d+) business days$/, (m) => `${m[1]}–${m[2]} 個工作天`],
     [/^Enquiry: (.+)$/, (m) => `詢問：${m[1]}`],
+    [/^(\d+) works?$/, (m) => `${m[1]} 件`],
+    [/^Free over (.+)$/, (m) => `滿 ${m[1]} 免運`],
   ];
   function tr(s) {
     if (lang !== "zh" || !s) return s;

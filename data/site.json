@@ -10,6 +10,13 @@
   "thumbsInset": false,
   "gridFit": "contain",
   "aboutImg": "img/IMG_5519.jpg",
+  "sites": {
+    "portfolioUrl": "../",
+    "shopUrl": "shop/",
+    "shopLabel": "Shop",
+    "shopLabel_zh": "商品"
+  },
+  "shopDescription": "NMO-LAB shop: signed archival prints and digital files.",
   "types": {
     "physical": {
       "label": "Editions",

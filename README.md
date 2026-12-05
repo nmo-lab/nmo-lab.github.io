@@ -28,6 +28,21 @@ nmo-lab-site/
 
 `dist/` 是建置出來的成品，會自動產生，不需要手改，也不需要放進版本控制。
 
+## 兩個網站：作品網站與購物網站
+
+同一份程式碼、同一份資料，建置時輸出兩個網站：
+
+| 網站 | 網址 | 內容 |
+|---|---|---|
+| 作品網站 | `/`（`dist/index.html`） | Work（Overview／Index／系列頁）、Archive、About、Saved。**不顯示價格**；有上架的作品只多一個小連結「Available as Edition ↗」，連到購物網站的同一件作品 |
+| 購物網站 | `/shop/`（`dist/shop/index.html`） | Editions、Digital Files、作品頁、Bag＋結帳（同一頁）、訂單確認、Info（購買須知）。米白底、規格表風格 |
+
+- **哪些作品會上架**：有填 `price`（大於 0）或 `options` 的作品就會出現在購物網站；想強制不上架，在該作品寫 `"shop": false`。沒上架的作品只在作品網站。
+- **共用的東西**：兩個網站在同一個網域，所以收藏（Saved）、購物車、語言設定是同一份；在一邊收藏，另一邊立刻看得到。
+- **舊連結**：作品網站收到 `#/prints`、`#/bag` 這類購物網址，會自動轉到 `/shop/`；購物網站收到 `#/series`、`#/archive` 也會轉回作品網站。
+- **網址設定**：`data/site.json` 的 `sites`（`portfolioUrl`、`shopUrl`、`shopLabel`），預設是相對路徑 `../` 與 `shop/`，通常不用改。
+- `dist/shop/index.html` 是 build 從 `index.html` 自動產生（`<body data-site="shop">`、資產路徑改成 `../`），不要手改。
+
 ## 日常維護
 
 ### 新增一件作品（最常做）
@@ -66,6 +81,8 @@ nmo-lab-site/
 | 作品 | `status` | `available`（預設）、`reserved`（保留中）、`sold`（已售完）；保留與售完都只能寄信詢問 |
 | 作品 | `maxQty` | 每筆訂單最多可買幾份 |
 | 作品 | `buy` | 選填。第三方結帳連結（Gumroad、Stripe 付款連結等）；有填就多一顆「Buy Now」 |
+| 作品 | `shop` | 寫 `false` 則不在購物網站上架（即使有價格） |
+| 作品 | `shop` | 寫 `false` 則不在購物網站上架（即使有價格） |
 | 作品 | `hidden` | `true` 則不顯示 |
 
 ### 新增「商品類別」（例如書、明信片）

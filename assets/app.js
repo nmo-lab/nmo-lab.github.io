@@ -6,8 +6,11 @@
    網址一律用 #/路徑，所以「上一頁、重新整理、分享連結」都有效，不需要伺服器設定。
    ========================================================================== */
 (function () {
+/* 兩個網站共用這份程式：<body data-site="portfolio">＝作品網站；data-site="shop"＝購物網站（放在 shop/ 底下，data-base="../" 指回上一層的資料與圖片） */
+const SITE = document.body.dataset.site === "shop" ? "shop" : "portfolio";
+const BASE = document.body.dataset.base || "";
 const load = (u) => fetch(u, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(u + " → HTTP " + r.status); return r.json(); });
-Promise.all([load("data/site.json"), load("data/works.json")])
+Promise.all([load(BASE + "data/site.json"), load(BASE + "data/works.json")])
   .then(([site, works]) => boot(window.NMO_I18N.localize({ ...site, series: works.series || [] })))
   .catch((err) => {
     console.error(err);
@@ -53,6 +56,13 @@ const ZONES = (SHOP.shipping && SHOP.shipping.zones) || [];
 const POLICIES = SHOP.policies || [];
 const NS = (SHOP.storageKey || "nmo-lab") + ".";
 const SAVED = (SHOP.labels && SHOP.labels.saved) || "Saved";
+/* 兩個網站互相連結的網址（相對路徑，寫在 site.json 的 sites；網站搬家不用改程式） */
+const IS_SHOP = SITE === "shop";
+const SITES = Object.assign({ portfolioUrl: "../", shopUrl: "shop/", shopLabel: "Shop" }, SHOP.sites || {});
+const toShop = (p) => SITES.shopUrl + "#" + p;
+const toFolio = (p) => SITES.portfolioUrl + "#" + p;
+/* 資料裡的相對路徑（img/…）在購物網站要加上 ../ */
+const rebase = (p) => (!p || /^(?:[a-z]+:|\/)/i.test(p) ? p || "" : BASE + p);
 
 /* 儲存在這台裝置的瀏覽器（localStorage）；被封鎖時退回記憶體，不會報錯 */
 const mem = {};
@@ -85,7 +95,7 @@ const model = (SHOP.series || []).filter((s) => s.works && s.works.length).map((
     const o = {
       ...w, type, status, edition, sold, remaining, options, base, priceLabel,
       id: w.id || `${slug}/${slugify(w.title)}-${k + 1}`,
-      img: (w.imgs && w.imgs[0]) || w.img || "",
+      img: rebase((w.imgs && w.imgs[0]) || w.img || ""), thumb: rebase(w.thumb),
       idx: `${pad(si + 1)}.${types.indexOf(type) + 1}.${k + 1}`, no: `${si + 1}.${k + 1}`,
       sid: si, k, gi: all.length, sname: s.title, date: s.date || "", slug,
     };
@@ -95,7 +105,9 @@ const model = (SHOP.series || []).filter((s) => s.works && s.works.length).map((
   return { ...s, slug, si, types, items, num: pad(si + 1) };
 });
 const byId = (id) => all.find((w) => w.id === id);
-const canBuy = (w) => !!w && w.status === "available" && (w.options.length ? true : w.base > 0);
+/* 上架判斷：有填價格（price 或 options）才上架；"shop": false 可強制不上架 */
+const inShop = (w) => !!w && w.shop !== false && (w.base > 0 || w.options.length > 0);
+const canBuy = (w) => inShop(w) && w.status === "available";
 const unit = (w, opt) => (w.options.length ? (w.options[opt] || w.options[0]).price : w.base);
 const maxQty = (w) => (!ships(w) ? 1 : Math.max(1, Math.min(w.remaining != null ? w.remaining : 10, Number(w.maxQty) || 10)));
 const statusText = (w) => (w.status === "sold" ? "Sold Out" : w.status === "reserved" ? "Reserved"
@@ -103,10 +115,17 @@ const statusText = (w) => (w.status === "sold" ? "Sold Out" : w.status === "rese
 const enquireURL = (w) => "mailto:" + SHOP.email + "?subject=" + encodeURIComponent("Enquiry: " + w.title + " (" + w.idx + ")");
 
 /* 購物袋與 Contact Sheet：存在這台裝置，重新整理或隔天再來都還在 */
-let bag = store.get("bag", []).filter((l) => byId(l.id) && l.qty > 0);
-let folder = store.get("sheet", []).filter((id) => byId(id));
+/* 兩個網站在同一個網域，收藏與購物車存在同一筆 localStorage，內容互通。
+   收藏寫回時保留「這邊不認得的 id」（folderKeep），避免另一個網站的收藏被刪掉 */
+let bag = [], folder = [], folderKeep = [];
+function readStore() {
+  bag = store.get("bag", []).filter((l) => l && byId(l.id) && l.qty > 0);
+  const raw = store.get("sheet", []).filter((id) => typeof id === "string");
+  folder = raw.filter((id) => byId(id)); folderKeep = raw.filter((id) => !byId(id));
+}
+readStore();
 const saveBag = () => { store.set("bag", bag); updCounts(); };
-const saveFolder = () => { store.set("sheet", folder); updCounts(); };
+const saveFolder = () => { store.set("sheet", [...folder, ...folderKeep.filter((id) => !folder.includes(id))]); updCounts(); };
 const bagCount = () => bag.reduce((n, l) => n + l.qty, 0);
 const lineAmount = (l) => unit(byId(l.id), l.opt) * l.qty;
 const subtotal = () => bag.reduce((n, l) => n + lineAmount(l), 0);
@@ -130,6 +149,9 @@ function addToBag(w, opt, quiet) {
 /* ---------- 3. 頂欄／頁尾／通用元件 ---------- */
 document.title = SHOP.name;
 T("#name", SHOP.name);
+/* 購物網站：站名旁邊的小字標籤（文字來自 site.json 的 sites.shopLabel） */
+if (IS_SHOP) $("#name").appendChild(el("span", "sitelbl", esc(SITES.shopLabel)));
+document.documentElement.dataset.site = SITE;
 $("#mail").href = "mailto:" + SHOP.email; T("#mail", SHOP.email);
 $("#nl").onsubmit = (e) => { e.preventDefault(); const m = e.target.querySelector("input").value;
   location.href = SHOP.newsletter || ("mailto:" + SHOP.email + "?subject=Subscribe&body=" + encodeURIComponent(m)); };
@@ -168,8 +190,19 @@ const openWork = (w) => go("/work/" + w.id);
 let qbtns = [];
 const addLabel = (w) => (w.status === "sold" ? "Sold Out" : w.status === "reserved" ? "Reserved" : !canBuy(w) ? "Enquire"
   : bag.some((l) => l.id === w.id) ? "In Bag · View" : "Add to Bag");
-/* 有尺寸選項的作品先開抽屜選；其餘一鍵加入購物袋 */
+/* 作品網站：有上架的作品只放一個不顯眼的小連結，連到購物網站的同一件作品 */
+function shopLink(w) {
+  if (!inShop(w)) return document.createTextNode("");
+  const a = el("a", "avl"); a.href = toShop("/work/" + w.id);
+  a.textContent = ships(w) ? "Available as Edition ↗" : "Available as Digital File ↗"; return a;
+}
+/* 購物網站：沒上架的作品連回作品網站 */
+function folioLink(w) {
+  const a = el("a", "avl"); a.href = toFolio("/series/" + w.slug + "?w=" + encodeURIComponent(w.id)); a.textContent = "View Work ↗"; return a;
+}
+/* 有尺寸選項的作品先開作品頁選；其餘一鍵加入購物袋 */
 function buyBtn(w) {
+  if (!IS_SHOP) return shopLink(w);
   const b = el("button", "qb"); b.type = "button"; b.dataset.id = w.id; b.textContent = addLabel(w); b.classList.toggle("off", !canBuy(w));
   b.onclick = () => { if (!canBuy(w)) { openWork(w); return; } if (bag.some((l) => l.id === w.id)) { go("/bag"); return; } if (w.options.length) { openWork(w); return; } addToBag(w, 0); };
   qbtns.push(b); return b;
@@ -235,7 +268,7 @@ function renderGrid() {
       const imw = el("div", "imw"), pim = mk(w); pim.onclick = () => go("/series/" + s.slug + "?w=" + encodeURIComponent(w.id)); pim.style.cursor = "pointer"; imw.appendChild(pim); col.appendChild(imw);
       const ft = el("div", "ft"); col.appendChild(ft);
       const tt = el("span", "t"); tt.textContent = w.title; ft.appendChild(tt); ft.appendChild(saveBtn(w));
-      c.appendChild(el("span", "cp", esc(w.status === "sold" ? "Sold Out" : w.priceLabel)));
+      if (IS_SHOP) c.appendChild(el("span", "cp", esc(w.status === "sold" ? "Sold Out" : w.priceLabel)));
       c.appendChild(buyBtn(w));
       /* Index 暫時不開購物抽屜：c.onclick = (e) => { if (!e.target.closest(".qb")) openWork(w); }; */
       r.appendChild(c);
@@ -287,9 +320,11 @@ function buildProject(s) {
     /* 系列頁暫時不開購物抽屜：f.firstChild.style.cursor = "pointer"; f.firstChild.onclick = () => openWork(w); */
     f.appendChild(el("span", "bn", esc(w.no)));
     const cap = el("div", "pcap", '<div class="tt2"></div><div class="mute sp"></div><div class="pr"></div>');
-    cap.children[0].textContent = w.title; cap.children[1].textContent = [w.spec /* , statusText(w) */].filter(Boolean).join(" · "); cap.children[2].textContent = w.priceLabel;
+    cap.children[0].textContent = w.title; cap.children[1].textContent = [w.spec /* , statusText(w) */].filter(Boolean).join(" · ");
+    if (IS_SHOP) cap.children[2].textContent = w.priceLabel;
+    else { cap.children[2].remove(); if (inShop(w)) cap.appendChild(el("div", "avlw")).appendChild(shopLink(w)); }
     f.appendChild(cap);
-    const acts = el("div", "pacts"); acts.append(buyBtn(w), detailBtn(w)); f.appendChild(acts);
+    if (IS_SHOP) { const acts = el("div", "pacts"); acts.append(buyBtn(w), detailBtn(w)); f.appendChild(acts); }
     f.appendChild(el("div", "svw")).appendChild(saveBtn(w));
     v.appendChild(f);
   });
@@ -315,7 +350,7 @@ function pick(n) {
   T("#pv-n", `${pad(n + 1)}/${all.length}`); T("#pv-c", `${w.title}, ${w.sname}, ${w.idx}`);
   const im = $("#pv-img"); im.alt = w.title; im.style.cursor = "pointer"; im.onclick = () => go("/series/" + w.slug + "?w=" + encodeURIComponent(w.id)); im.onerror = () => { im.onerror = null; im.src = ph(n, n % 3 === 2); };
   im.src = (w.thumb || w.img) || ph(n, n % 3 === 2);
-  T("#pv-p", [w.priceLabel, statusText(w)].filter(Boolean).join(" · ")); $("#pv-p").classList.toggle("req", w.priceLabel === "Price on request");
+  T("#pv-p", IS_SHOP ? [w.priceLabel, statusText(w)].filter(Boolean).join(" · ") : ""); $("#pv-p").classList.toggle("req", IS_SHOP && w.priceLabel === "Price on request");
   const a = $("#pv-a"); a.innerHTML = ""; a.append(buyBtn(w), detailBtn(w));
 }
 if (all.length) pick(0);
@@ -327,28 +362,62 @@ function printCard(w) {
   c.children[0].textContent = w.no; c.children[1].textContent = w.title;
   /* 規格裡已寫「Edition of N」時，狀態只顯示剩餘數量，避免同一行重複 */
   const st = w.status === "available" && w.edition != null && /edition of\s*\d+/i.test(w.spec || "") ? `${w.remaining} remaining` : statusText(w);
-  c.children[2].textContent = [w.spec, st].filter(Boolean).join(" · ");
-  c.children[3].textContent = w.priceLabel; c.children[3].classList.toggle("req", w.priceLabel === "Price on request");
-  c.children[4].append(buyBtn(w), detailBtn(w));
+  /* 作品網站：不顯示價格、限量份數與購買按鈕 */
+  c.children[2].textContent = (IS_SHOP ? [w.spec, st] : [w.spec]).filter(Boolean).join(" · ");
+  if (IS_SHOP) { c.children[3].textContent = w.priceLabel; c.children[3].classList.toggle("req", w.priceLabel === "Price on request"); }
+  else c.children[3].remove();
+  const acts = c.querySelector(".pacts");
+  if (IS_SHOP && !inShop(w)) acts.append(folioLink(w)); else acts.append(buyBtn(w), detailBtn(w));
   f.appendChild(c); return f;
 }
-const printTypes = () => TYPE_KEYS.filter((t) => all.some((w) => w.type === t));
+/* 購物網站的商品列表：只列出上架的作品 */
+const printTypes = () => TYPE_KEYS.filter((t) => all.some((w) => w.type === t && inShop(w)));
+const shortStatus = (w) => (w.status === "sold" ? "Sold Out" : w.status === "reserved" ? "Reserved" : w.edition != null ? `${w.remaining} remaining` : "Available");
 function renderPrints(type) {
   const tabs = $("#ptabs"); tabs.innerHTML = "";
   printTypes().forEach((t) => {
-    const b = el("button", "", `${esc(TYPES[t].label)} <span class="mute">(${all.filter((w) => w.type === t).length})</span>`);
+    const b = el("button", "", `${esc(TYPES[t].label)} <span class="mute">(${all.filter((w) => w.type === t && inShop(w)).length})</span>`);
     b.type = "button"; b.setAttribute("aria-pressed", t === type); b.onclick = () => go("/prints/" + t); tabs.appendChild(b);
   });
   $("#pintro").textContent = TYPES[type].intro || "";
   const L = $("#pl"); L.innerHTML = "";
-  const g = el("div", "pg" + (SHOP.printsFit === "cover" ? " cover" : ""));
-  all.filter((w) => w.type === type).forEach((w) => g.appendChild(printCard(w))); L.appendChild(g);
+  const its = (s) => s.items.filter((w) => w.type === type && inShop(w));
+  if (TYPES[type].ships === false) {
+    /* 數位檔案：表格，一行一件（手機兩行） */
+    const tb = el("div", "xtb", `<div class="xr xh"><span>No.</span><span></span><span>Title</span><span>Format</span><span>Price</span><span></span></div>`);
+    model.forEach((s) => its(s).forEach((w) => {
+      const r = el("div", "xr", `<span class="xno"></span><a class="xth" href="#/work/${esc(w.id)}" tabindex="-1" aria-hidden="true"></a><a class="xtt" href="#/work/${esc(w.id)}"></a><span class="xsp"></span><span class="xpr"></span><span class="xa"></span>`);
+      r.children[0].textContent = w.idx; r.children[1].appendChild(mk(w)); r.children[2].textContent = w.title;
+      r.children[3].textContent = w.spec; r.children[4].textContent = w.priceLabel; r.children[5].appendChild(buyBtn(w));
+      tb.appendChild(r);
+    }));
+    L.appendChild(tb); return;
+  }
+  /* 實體作品：一個系列一列；左邊一格是系列資訊，右邊依序排商品（像作品網站的 Index） */
+  model.forEach((s) => {
+    const list = its(s); if (!list.length) return;
+    const sec = el("section", "xs");
+    const meta = el("div", "xm", `<div><span class="xn"></span> <span class="xt"></span><span class="xd"></span></div><div class="xc"><span></span><a class="avl"></a></div>`);
+    meta.querySelector(".xn").textContent = s.num; meta.querySelector(".xt").textContent = s.title; meta.querySelector(".xd").textContent = s.date;
+    meta.querySelector(".xc span").textContent = `${list.length} ${list.length > 1 ? "works" : "work"}`;
+    const vs = meta.querySelector(".xc a"); vs.href = toFolio("/series/" + s.slug); vs.textContent = "View series in Work ↗";
+    sec.appendChild(meta);
+    list.forEach((w) => {
+      const a = el("a", "xi" + (w.status === "available" ? "" : " dim"), `<span class="xno"></span><span class="xim"></span><span class="xl1"><span class="xtt"></span><span class="xpr"></span></span><span class="xl2"><span class="xsp"></span><span class="xst"></span></span>`);
+      a.href = "#/work/" + w.id;
+      a.querySelector(".xno").textContent = w.idx; a.querySelector(".xim").appendChild(mk(w));
+      a.querySelector(".xtt").textContent = w.title; a.querySelector(".xpr").textContent = w.priceLabel;
+      a.querySelector(".xsp").textContent = w.spec; const st = a.querySelector(".xst"); st.textContent = shortStatus(w); st.dataset.s = w.status;
+      sec.appendChild(a);
+    });
+    L.appendChild(sec);
+  });
 }
 
 /* ---------- About ---------- */
 (function () {
   const A = SHOP.about || { intro: "", sections: [] }, tx = $("#a-txt");
-  const ai = $("#a-img"); ai.onerror = () => { ai.onerror = null; ai.src = ph(1, false); }; ai.src = SHOP.aboutImg || ph(1, false);
+  const ai = $("#a-img"); ai.onerror = () => { ai.onerror = null; ai.src = ph(1, false); }; if (!IS_SHOP) ai.src = rebase(SHOP.aboutImg) || ph(1, false);
   const paras = (A.intro || "").split(/\n\n+/).filter(Boolean);
   paras.forEach((p) => { const e = el("p"); e.textContent = p; tx.appendChild(e); });
   const sections = [...(A.sections || [])];
@@ -395,10 +464,14 @@ function policiesHTML() {
 function openSheetUI(w) {
   cur = w; sheetOpen = true;
   T("#s-idx", w.idx); T("#s-title", w.title); T("#s-desc", w.desc || "—"); T("#s-spec", w.spec || "—");
-  const st = statusText(w); const sEl = $("#s-stat"); sEl.textContent = st; sEl.hidden = !st; sEl.dataset.s = w.status;
+  const st = statusText(w); const sEl = $("#s-stat"); sEl.textContent = st; sEl.hidden = !st || !IS_SHOP; sEl.dataset.s = w.status;
   const sel = $("#s-opt"); sel.innerHTML = "";
   w.options.forEach((o, i) => { const op = el("option"); op.value = i; op.textContent = `${o.label} — ${money(o.price)}`; sel.appendChild(op); });
-  $("#s-optrow").hidden = !w.options.length;
+  $("#s-optrow").hidden = !w.options.length || !IS_SHOP;
+  /* 作品網站：抽屜只顯示作品資訊；有上架的作品加一個小連結到購物網站 */
+  $("#s-price").parentNode.hidden = !IS_SHOP;
+  $("#s-shop").hidden = IS_SHOP || !inShop(w);
+  const sl = $("#s-shop .v"); sl.innerHTML = ""; if (!IS_SHOP) sl.appendChild(shopLink(w));
   $("#s-pol").innerHTML = policiesHTML();
   syncSheet();
   $("#sheet").classList.add("on"); scrim.classList.add("on"); $("#sheet .cl").focus();
@@ -408,8 +481,8 @@ function syncSheet() {
   const opt = +$("#s-opt").value || 0, buyable = canBuy(w);
   T("#s-price", w.options.length ? money(unit(w, opt)) : w.priceLabel); $("#s-price").classList.toggle("req", !w.options.length && w.priceLabel === "Price on request");
   const inBag = bag.some((l) => l.id === w.id && (l.opt || 0) === opt);
-  const b = $("#s-bag"); b.hidden = !buyable; b.textContent = inBag ? "View Bag" : "Add to Bag";
-  const q = $("#s-enq"); q.hidden = buyable; q.href = enquireURL(w);
+  const b = $("#s-bag"); b.hidden = !buyable || !IS_SHOP; b.textContent = inBag ? "View Bag" : "Add to Bag";
+  const q = $("#s-enq"); q.hidden = buyable || !IS_SHOP; q.href = enquireURL(w);
   q.textContent = w.status === "sold" ? "Sold Out — Enquire" : w.status === "reserved" ? "Reserved — Enquire" : "Price on Request — Enquire";
   T("#s-add", folder.includes(w.id) ? SAVED + " · Remove" : "Save for Later");
 }
@@ -449,16 +522,16 @@ function renderSheetPage() {
   v.appendChild(inner);
   if (!items.length) {
     inner.appendChild(el("p", "vnote serif", "Nothing saved yet. Open any work and choose Save for Later."));
-    const a = el("a", "buy lnk", "Continue Browsing"); a.href = "#/prints"; inner.appendChild(a); return;
+    const a = el("a", "buy lnk", "Continue Browsing"); a.href = IS_SHOP ? "#/prints" : "#/"; inner.appendChild(a); return;
   }
   const act = el("div", "act tools");
   const mkb = (label, fn) => { const b = el("button", "", esc(label)); b.type = "button"; b.onclick = fn; act.appendChild(b); return b; };
   mkb("Copy Link", () => copyText(location.origin + location.pathname + "#/sheet?i=" + encodeURIComponent(folder.join(",")), "Link copied"));
   mkb("Contact Sheet (PDF)", () => printSheet(items));
   const em = el("a", "", "Enquire by Email");
-  em.href = "mailto:" + SHOP.email + "?subject=" + encodeURIComponent("Enquiry about saved") + "&body=" + encodeURIComponent(items.map((w) => `${w.idx} ${w.title} (${w.priceLabel})`).join("\n"));
+  em.href = "mailto:" + SHOP.email + "?subject=" + encodeURIComponent("Enquiry about saved") + "&body=" + encodeURIComponent(items.map((w) => (IS_SHOP ? `${w.idx} ${w.title} (${w.priceLabel})` : `${w.idx} ${w.title}`)).join("\n"));
   act.appendChild(em);
-  mkb("Clear", () => { folder = []; saveFolder(); renderSheetPage(); });
+  mkb("Clear", () => { folder = []; folderKeep = []; saveFolder(); renderSheetPage(); });
   inner.appendChild(act);
   const g = el("div", "pg cs");
   items.forEach((w) => {
@@ -493,6 +566,7 @@ const noteHTML = () => {
   return z ? `Free shipping to ${esc(z.label)} on editions over ${money(z.freeOver)}.` : "";
 };
 function renderBag() {
+  const pf = $("#co"), prev = pf ? Object.fromEntries(new FormData(pf).entries()) : null;
   bag = bag.filter((l) => canBuy(byId(l.id))); saveBag();
   const inner = shopView("#v-bag", `Bag (${bagCount()})`);
   const fb = el("button", "fbtn up"); fb.type = "button"; fb.onclick = () => go("/sheet"); fb.textContent = `${SAVED} (${folder.length})`; inner.appendChild(fb);
@@ -541,18 +615,14 @@ function renderBag() {
     if (mx === 1) plus.disabled = true;
     list.appendChild(row);
   });
+  /* 購物車與結帳在同一頁：左邊清單與合計，右邊訂單表單（改數量時保留已填的內容） */
+  const left = el("section", "bagleft"), totals = el("div", "bagsum");
+  left.append(list, totals);
   const needsShip = bag.some((l) => ships(byId(l.id)));
-  const side = el("aside", "bsum", `<h2 class="up">Order summary</h2>
-    <div class="srow"><span>Subtotal</span><span>${money(subtotal())}</span></div>
-    <div class="srow mute"><span>Shipping</span><span>${needsShip ? "Calculated at checkout" : "None (digital)"}</span></div>`);
-  if (needsShip && noteHTML()) side.appendChild(el("p", "vnote", noteHTML()));
-  const act = el("div", "act");
-  const co = el("a", "buy", "Checkout"); co.href = "#/checkout"; act.appendChild(co);
-  const more = el("a", "", "Continue Browsing"); more.href = "#/prints"; act.appendChild(more);
-  side.appendChild(act);
-  side.appendChild(el("p", "vnote", esc(CK.requestNote || "Limited editions are held for you once your order request is confirmed. You will not be charged at this step.")));
-  inner.classList.add("bagtwo"); const wrap = el("div", "bagwrap"); wrap.append(list, side); inner.appendChild(wrap);
-  shelf(inner, "Add more");
+  if (needsShip && noteHTML()) left.appendChild(el("p", "vnote serif", noteHTML()));
+  const more = el("a", "u2 up more", "Continue Browsing"); more.href = "#/prints"; left.appendChild(more);
+  const right = el("div", "bagright"); right.appendChild(checkoutForm(prev, (z) => { totals.innerHTML = totalsHTML(z); }));
+  const wrap = el("div", "bagco"); wrap.append(left, right); inner.appendChild(wrap);
 }
 
 /* ---------- 5. 購物：Checkout ---------- */
@@ -560,26 +630,23 @@ const orderRef = () => {
   const d = new Date(); const s = String(d.getFullYear()).slice(2) + pad(d.getMonth() + 1) + pad(d.getDate());
   return `${CK.refPrefix}-${s}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 };
-function summaryHTML(zoneId) {
+function totalsHTML(zoneId) {
   const s = shipFor(zoneId), sub = subtotal();
-  const rows = bag.map((l) => { const w = byId(l.id);
-    return `<div class="srow"><span>${esc(w.title)}${w.options.length ? " (" + esc(w.options[l.opt || 0].label) + ")" : ""} × ${l.qty}</span><span>${money(lineAmount(l))}</span></div>`; }).join("");
   const shipTxt = !s.needs ? "None (digital)" : s.fee == null ? (ZONES.length ? "Select region" : "To be confirmed") : s.fee === 0 ? "Free" : money(s.fee);
   const total = s.fee == null ? `${money(sub)} + shipping` : money(sub + s.fee);
-  return `${rows}<div class="srow"><span>Subtotal</span><span>${money(sub)}</span></div>
-    <div class="srow"><span>Shipping</span><span>${shipTxt}</span></div>
+  return `<div class="srow"><span>Subtotal</span><span>${money(sub)}</span></div>
+    <div class="srow"><span>Shipping${s.zone ? " — " + esc(s.zone.label) : ""}</span><span>${shipTxt}</span></div>
     <div class="srow tot"><span>Total</span><span>${total}</span></div>`;
 }
 const totalText = (zoneId) => { const s = shipFor(zoneId), sub = subtotal(); return s.fee == null ? `${money(sub)} + shipping` : money(sub + s.fee); };
-function renderCheckout() {
-  const inner = shopView("#v-checkout", "Checkout");
-  const saved = store.get("customer", {});
+/* 訂單表單（放在購物車頁右邊）。prefill：重新繪製時保留已填的內容；onZone：配送地區改變時更新合計 */
+function checkoutForm(prefill, onZone) {
+  const saved = prefill || store.get("customer", {});
   const needsShip = bag.some((l) => ships(byId(l.id)));
-  const field = (label, name, attrs, tag) => `<label class="f"><span class="up">${label}</span>${tag === "textarea" ? `<textarea name="${name}" ${attrs || ""}>${esc(saved[name] || "")}</textarea>` : `<input name="${name}" value="${esc(saved[name] || "")}" ${attrs || ""}>`}</label>`;
+  const field = (label, name, attrs) => `<label class="f"><span class="up">${label}</span><input name="${name}" value="${esc(saved[name] || "")}" ${attrs || ""}></label>`;
   const emailMode = !CK.endpoint;
   const wrap = el("div", "co");
-  wrap.innerHTML = `<div class="cosm"><div class="cosh"><span class="up">Order summary (${bagCount()})</span><a class="u2 eb" href="#/bag">Edit Bag</a></div><div id="co-sum-m"></div></div>
-  <form id="co" class="cof">
+  wrap.innerHTML = `<form id="co" class="cof">
     <fieldset><legend class="up">1 · Contact</legend>
       ${field("Name *", "name", 'required autocomplete="name"')}
       ${field("Email *", "email", 'type="email" required autocomplete="email"')}
@@ -594,22 +661,17 @@ function renderCheckout() {
       ${field("Postal code *", "postal", 'required autocomplete="postal-code"')}
     </fieldset>` : `<fieldset><legend class="up">2 · Delivery</legend><p class="vnote serif">Digital files are delivered by email after payment is confirmed.</p></fieldset>`}
     <fieldset><legend class="up">3 · Notes</legend>
-      <label class="f"><span class="up">Message (optional)</span><textarea name="note" rows="3" placeholder="Framing, gift note, deadline…"></textarea></label>
+      <label class="f"><span class="up">Message (optional)</span><textarea name="note" rows="2" placeholder="Framing, gift note, deadline…">${esc(saved.note || "")}</textarea></label>
     </fieldset>
-    ${CK.requireTerms && POLICIES.length ? `<label class="chk"><input type="checkbox" name="terms" required> <span>I have read the shipping and returns information.</span></label><div class="pol">${policiesHTML()}</div>` : ""}
-    <div class="cosb"><h2 class="up">Order summary</h2><div id="co-sum-b"></div></div>
-    <button type="submit" class="buy sub">${emailMode ? "Continue — Send by Email" : "Place Order Request"}</button>
+    ${CK.requireTerms && POLICIES.length ? `<label class="chk"><input type="checkbox" name="terms" required${saved.terms ? " checked" : ""}> <span>I have read the shipping and returns information.</span></label><a class="u2 up polk" href="#/info">Info</a>` : ""}
+    <button type="submit" class="buy sub"><span>${emailMode ? "Continue — Send by Email" : "Place Order Request"}</span><span class="stot"></span></button>
     <p class="vnote" id="co-msg" role="status" aria-live="polite">${esc(CK.requestNote || "You will not be charged yet.")} We reply within ${esc(CK.replyWithin)} to confirm availability and send payment instructions.</p>
-  </form>
-  <aside class="cos"><div class="cosh"><span class="up">Order summary</span><a class="u2 eb" href="#/bag">Edit Bag</a></div><div id="co-sum"></div></aside>`;
-  inner.appendChild(wrap);
-  const form = $("#co"), sumEl = $("#co-sum");
-  const upd = () => {
-    const z = form.elements.zone ? form.elements.zone.value : "", h = summaryHTML(z);
-    sumEl.innerHTML = h; $("#co-sum-m").innerHTML = h; $("#co-sum-b").innerHTML = h;
-  };
+  </form>`;
+  const form = wrap.querySelector("form");
+  const upd = () => { const z = form.elements.zone ? form.elements.zone.value : ""; form.querySelector(".stot").textContent = totalText(z); if (onZone) onZone(z); };
   upd(); if (form.elements.zone) form.elements.zone.onchange = upd;
   form.onsubmit = (e) => { e.preventDefault(); placeOrder(form); };
+  return wrap;
 }
 function buildOrder(data) {
   const s = shipFor(data.zone), sub = subtotal();
@@ -663,8 +725,9 @@ function renderOrder(ref) {
     inner.appendChild(el("p", "vnote serif", "We could not find this order on this device."));
     const a = el("a", "buy lnk", "Back to Work"); a.href = "#/"; inner.appendChild(a); return;
   }
-  inner.appendChild(el("p", "ref mono", esc(o.ref)));
-  inner.appendChild(el("p", "vnote serif", o.sent
+  /* 左邊：下一步與按鈕；右邊：像一張單據的訂單內容 */
+  const wrap = el("div", "ordw"), side = el("div", "orda");
+  side.appendChild(el("p", "vnote serif", o.sent
     ? `Thank you, ${esc(o.customer.name)}. A copy of this request is kept on this device. We will email ${esc(o.customer.email)} within ${esc(CK.replyWithin)}.`
     : "Your order request is ready. Send it by email so we can confirm availability and reply with payment instructions."));
   if (!o.sent) {
@@ -672,18 +735,120 @@ function renderOrder(ref) {
     const send = el("a", "buy", "Send Order by Email"); send.href = mailtoOrder(o);
     send.onclick = () => { o.sent = true; saveOrder(o); bag = []; saveBag(); setTimeout(() => renderOrder(ref), 400); };
     const cp = el("button", "", "Copy Order Summary"); cp.type = "button"; cp.onclick = () => copyText(orderText(o), "Order summary copied");
-    act.append(send, cp); inner.appendChild(act);
+    act.append(send, cp); side.appendChild(act);
   }
-  inner.appendChild(el("pre", "ordtxt", esc(orderText(o))));
-  const steps = el("ol", "steps serif", `<li>We confirm availability and the final shipping cost.</li><li>You receive payment instructions${CK.paymentInfo ? "" : " by email"}.</li><li>${o.items.some((i) => i.type !== "digital") ? "We pack and ship your order, or send your digital files." : "We send your digital files after payment."}</li>`);
-  inner.appendChild(steps);
-  if (CK.paymentInfo) inner.appendChild(el("div", "vnote", `<div class="up mute">Payment</div>${esc(CK.paymentInfo).replace(/\n/g, "<br>")}`));
-  const act2 = el("div", "act"); const a1 = el("a", "", "Continue Browsing"); a1.href = "#/"; act2.appendChild(a1); inner.appendChild(act2);
+  side.appendChild(el("ol", "steps", `<li>We confirm availability and the final shipping cost.</li><li>You receive payment instructions${CK.paymentInfo ? "" : " by email"}.</li><li>${o.items.some((i) => i.type !== "digital") ? "We pack and ship your order, or send your digital files." : "We send your digital files after payment."}</li>`));
+  const a1 = el("a", "u2 up more", "Continue Browsing"); a1.href = "#/prints"; side.appendChild(a1);
+  const d = new Date(o.createdAt), dt = d.toLocaleDateString("en-GB", { timeZone: SHOP.timezone, day: "2-digit", month: "2-digit", year: "numeric" });
+  const slip = el("article", "slip");
+  const line = (k, v) => `<div><div class="lb">${k}</div><div>${v}</div></div>`;
+  const cust = [o.customer.name, o.customer.email, o.customer.phone].filter(Boolean).map(esc);
+  if (o.delivery) cust.push(esc(o.delivery.address), esc(`${o.delivery.city} ${o.delivery.postal}`.trim()), esc(o.delivery.region));
+  const from = [esc(SHOP.name), esc(SHOP.email), SHOP.instagram ? esc(SHOP.instagram) : ""].filter(Boolean);
+  slip.innerHTML = `<div class="sh"><div><div class="sn">${esc(SHOP.name)}</div><div class="lb">Order request</div></div>${line("No.", `<span class="mono">${esc(o.ref)}</span>`)}${line("Date", `<span class="mono">${esc(dt)}</span>`)}</div>
+    <div class="g2">${line("For", cust.join("<br>"))}${line("From", from.join("<br>"))}</div>
+    <div class="its"><div class="ir lb"><span>No.</span><span>Item</span><span>Qty</span><span>Price</span></div>${o.items.map((it) =>
+      `<div class="ir"><span class="mono">${esc(it.no)}</span><span>${esc(it.title)}${it.option ? `<br><span class="mute">${esc(it.option)}</span>` : ""}</span><span>${it.qty}</span><span>${money(it.line)}</span></div>`).join("")}</div>
+    <div class="tt">${totalsLine("Subtotal", money(o.subtotal))}${totalsLine("Shipping", o.shipping == null ? "To be confirmed" : o.shipping === 0 ? "Free" : money(o.shipping))}${totalsLine("Total", o.total == null ? money(o.subtotal) + " + shipping" : money(o.total), true)}</div>
+    <div class="g2">${line("Status", o.sent ? "Sent — awaiting confirmation" : "Not sent yet")}${CK.paymentInfo ? line("Payment", esc(CK.paymentInfo).replace(/\n/g, "<br>")) : ""}</div>
+    ${o.note ? `<div>${line("Note", esc(o.note))}</div>` : ""}`;
+  wrap.append(side, slip); inner.appendChild(wrap);
+}
+const totalsLine = (k, v, b) => `<div class="srow${b ? " tot" : ""}"><span class="lb">${k}</span><span>${v}</span></div>`;
+
+/* ---------- 5. 購物網站：作品頁（取代抽屜，像一張規格表） ---------- */
+let itemCur = null, itemOpt = 0;
+function renderItem(w) {
+  if (itemCur !== w) itemOpt = 0;
+  itemCur = w;
+  const inner = shopView("#v-item", TYPES[w.type].label);
+  const fb = el("button", "fbtn up"); fb.type = "button"; fb.onclick = () => go("/sheet"); fb.textContent = `${SAVED} (${folder.length})`; inner.appendChild(fb);
+  const wrap = el("div", "it");
+  const fig = el("figure", "itf"); fig.appendChild(mk(w, null, true)); wrap.appendChild(fig);
+  const info = el("div", "iti");
+  info.innerHTML = `<div class="itk mono"></div><h1 class="itt"></h1><p class="itd serif"></p><div class="itg"></div><div class="itav"></div><div class="itfm"></div><div class="itbuy"></div><div class="itlk"></div><p class="vnote itn"></p>`;
+  info.querySelector(".itk").textContent = `${w.idx} — ${w.sname}${w.date ? ", " + w.date : ""}`;
+  info.querySelector(".itt").textContent = w.title;
+  const dsc = info.querySelector(".itd"); dsc.textContent = w.desc || ""; dsc.hidden = !w.desc;
+  const specs = [["Specifications", w.spec], ["Type", TYPES[w.type].label], ["Edition", w.edition != null ? `Edition of ${w.edition}` : ""], ["Delivery", ships(w) ? "Shipped from the studio" : "Delivered by email"]].filter((x) => x[1]);
+  const g = info.querySelector(".itg");
+  specs.forEach(([k, v]) => { const c = el("div", "", '<div class="up"></div><div class="v"></div>'); c.children[0].textContent = k; c.children[1].textContent = v; g.appendChild(c); });
+  /* 限量份數：每一份一個小方塊，已售出的是淺色 */
+  const av = info.querySelector(".itav");
+  if (w.edition != null && w.edition > 0 && w.edition <= 100) {
+    av.innerHTML = `<div class="ith"><span class="up">Availability</span><span></span></div><div class="ticks" aria-hidden="true" style="--n:${Math.min(w.edition, 50)}"></div>`;
+    av.querySelector(".ith span:last-child").textContent = shortStatus(w);
+    const tk = av.querySelector(".ticks");
+    for (let i = 0; i < w.edition; i++) tk.appendChild(el("span", i < Math.min(w.sold, w.edition) ? "s" : ""));
+  } else if (w.status !== "available") av.innerHTML = `<div class="ith"><span class="up">Availability</span><span>${esc(shortStatus(w))}</span></div>`;
+  else av.remove();
+  /* 尺寸與版本：一行一個選項，點選後價格跟著變 */
+  const fm = info.querySelector(".itfm");
+  if (w.options.length && canBuy(w)) {
+    fm.innerHTML = `<div class="ith"><span class="up">Format</span><span class="up">Price</span></div>`;
+    w.options.forEach((o, i) => {
+      const b = el("button", "ito", '<span class="bx" aria-hidden="true"></span><span></span><span></span>'); b.type = "button";
+      b.children[1].textContent = o.label; b.children[2].textContent = money(o.price); b.setAttribute("aria-pressed", String(i === itemOpt));
+      b.onclick = () => { itemOpt = i; renderItem(w); };
+      fm.appendChild(b);
+    });
+  } else fm.remove();
+  const buy = info.querySelector(".itbuy");
+  if (canBuy(w)) {
+    const inBag = bag.some((l) => l.id === w.id && (l.opt || 0) === itemOpt);
+    const b = el("button", "buy itcta", "<span></span><span></span>"); b.type = "button";
+    b.children[0].textContent = inBag ? "In Bag · View" : "Add to Bag"; b.children[1].textContent = money(unit(w, itemOpt));
+    b.onclick = () => { if (inBag) { go("/bag"); return; } addToBag(w, itemOpt, true); toast("Added to Bag", "View Bag", () => go("/bag")); renderItem(w); };
+    buy.appendChild(b);
+  } else {
+    const q = el("a", "buy itcta"); q.href = enquireURL(w);
+    q.textContent = w.status === "sold" ? "Sold Out — Enquire" : w.status === "reserved" ? "Reserved — Enquire" : "Price on Request — Enquire";
+    buy.appendChild(q);
+  }
+  const lk = info.querySelector(".itlk");
+  lk.appendChild(saveBtn(w));
+  const eq = el("a", "u2 up", "Enquire"); eq.href = enquireURL(w); lk.appendChild(eq);
+  lk.appendChild(folioLink(w));
+  /* 兩句分開放（各自一個文字節點），中文版才翻譯得到 */
+  const itn = info.querySelector(".itn");
+  [CK.requestNote || "You will not be charged yet.", ships(w) ? noteHTML() : ""].filter(Boolean).forEach((t, i) => { if (i) itn.append(" "); itn.appendChild(el("span", "", t)); });
+  wrap.appendChild(info); inner.appendChild(wrap);
+}
+
+/* ---------- 5. 購物網站：購買須知（運送、退換貨、真品證明＋聯絡方式） ---------- */
+function renderInfo() {
+  const inner = shopView("#v-info", "Info");
+  const box = el("div", "info");
+  box.appendChild(el("p", "vnote serif ilead", "Every order is a request first. We confirm availability and shipping by email, then send payment details."));
+  const row = (no, title) => { const r = el("section", "ir", '<h2 class="ih up"></h2><div class="ib"></div><div class="if"></div>'); r.children[0].textContent = `${pad(no)}  ${title}`; box.appendChild(r); return r; };
+  let n = 0;
+  POLICIES.forEach((p) => {
+    const r = row(++n, p.title);
+    String(p.text || "").split(/\n+/).filter(Boolean).forEach((t) => { const e = el("p"); e.textContent = t; r.children[1].appendChild(e); });
+    /* 第一節（運送）右邊附上各地區運費 */
+    if (n === 1 && ZONES.length) ZONES.forEach((z) => {
+      const f = el("div", "kv", '<span class="up"></span><span></span>'); f.children[0].textContent = z.label;
+      f.children[1].textContent = money(Number(z.fee || 0)) + (z.freeOver != null ? ` · Free over ${money(z.freeOver)}` : ""); r.children[2].appendChild(f);
+    });
+  });
+  const A = SHOP.about || {}, contact = (A.sections || []).filter((s) => s.lines && s.lines.length);
+  const r = row(++n, contact[0] ? contact[0].title : "Contact");
+  const lines = contact.length ? contact.flatMap((s) => s.lines) : [`Email　${SHOP.email}`];
+  lines.forEach((t) => {
+    const kv = String(t).match(/^([^　]+)　+(.+)$/), p = el("p", "kv");
+    p.appendChild(el("span", "up", esc(kv ? kv[1] : "")));
+    const v = kv ? kv[2] : String(t), sp = el("span");
+    if (/^\S+@\S+\.\S+$/.test(v)) { const a = el("a", "u2"); a.href = "mailto:" + v; a.textContent = v; sp.appendChild(a); } else sp.textContent = v;
+    p.appendChild(sp); r.children[1].appendChild(p);
+  });
+  inner.appendChild(box);
 }
 
 /* ---------- 6. 路由與固定導覽（Header / Back / Dock / Top 永遠可見） ---------- */
-const VIEWS = ["work", "project", "archive", "prints", "about", "sheet", "bag", "checkout", "order"];
-const TITLES = { "": "Work", index: "Index", archive: "Archive", prints: "Shop", about: "About", sheet: "Saved", bag: "Bag", checkout: "Checkout", order: "Order" };
+const VIEWS = ["work", "project", "archive", "prints", "about", "sheet", "bag", "checkout", "order", "item", "info"];
+const TITLES = { "": "Work", index: "Index", archive: "Archive", prints: "Shop", about: "About", sheet: "Saved", bag: "Bag", checkout: "Checkout", order: "Order", info: "Info" };
+/* 兩個網站各自能進入的路由；收到另一邊的網址時轉過去（保持同一條路徑，舊連結不會失效） */
+const SHOP_ONLY = ["prints", "bag", "checkout", "order", "info"], FOLIO_ONLY = ["series", "index", "archive", "about"];
 let curKey = null, baseHash = "#/", navFlag = false, depth = 0, curTop = "";
 const scrollMap = {};
 history.scrollRestoration = "manual";
@@ -706,7 +871,11 @@ function onRoute() {
   depth = wasNav ? depth + 1 : ((history.state && history.state.d) || 0);
   if (wasNav) history.replaceState({ d: depth }, "");
   const r = parse(location.hash);
-  if (r.parts[0] === "work") { showWork(r.parts.slice(1).join("/"), wasNav); return; }
+  const top = r.parts[0] || "", rest = location.hash.replace(/^#/, "") || "/";
+  if (!IS_SHOP && SHOP_ONLY.includes(top)) { location.replace(toShop(rest)); return; }
+  if (IS_SHOP && FOLIO_ONLY.includes(top)) { location.replace(toFolio(rest)); return; }
+  /* 作品網站：#/work/<id> 開抽屜；購物網站：#/work/<id> 是一整頁 */
+  if (top === "work" && !IS_SHOP) { showWork(r.parts.slice(1).join("/"), wasNav); return; }
   if (sheetOpen) closeSheetUI();
   showBase(r, wasNav);
 }
@@ -717,8 +886,9 @@ function showWork(id, wasNav) {
   document.title = w.title + " — " + SHOP.name;
 }
 function showBase(r, fresh) {
+  if (IS_SHOP && !r.parts[0]) r = { ...r, parts: ["prints"] };   /* 購物網站的首頁＝商品列表 */
   const top = r.parts[0] || "";
-  const key = top === "series" || top === "order" || top === "prints" ? top + ":" + (r.parts[1] || "") : top === "" ? "work:ovw" : top === "index" ? "work:idx" : top;
+  const key = top === "series" || top === "order" || top === "prints" ? top + ":" + (r.parts[1] || "") : top === "work" ? "item:" + r.parts.slice(1).join("/") : top === "" ? "work:ovw" : top === "index" ? "work:idx" : top;
   if (curKey && curKey !== key) scrollMap[curKey] = scrollY;
   const same = key === curKey;
   let view = top;
@@ -730,8 +900,11 @@ function showBase(r, fresh) {
     case "archive": case "about": break;
     case "sheet": view = "sheet"; importSheet(r); renderSheetPage(); break;
     case "bag": renderBag(); break;
-    case "checkout": if (!bag.length) { location.replace("#/bag"); return; } renderCheckout(); break;
+    case "checkout": location.replace("#/bag"); return;   /* 結帳表單已併入購物車頁 */
     case "order": renderOrder(r.parts[1]); break;
+    case "info": renderInfo(); break;
+    case "work": { const w = byId(r.parts.slice(1).join("/")); if (!w) { location.replace("#/"); return; }
+      view = "item"; renderItem(w); break; }
     default: location.replace("#/"); return;
   }
   VIEWS.forEach((x) => { $("#v-" + x).hidden = x !== view; });
@@ -744,20 +917,25 @@ function showBase(r, fresh) {
     if (!fresh && scrollMap[key] != null) scrollTo(0, scrollMap[key]); else scrollTo(0, 0);
   });
 }
-const PARENT = { series: "/", sheet: "/", bag: "/prints", checkout: "/bag", order: "/" };
+const PARENT = { series: "/", sheet: "/", bag: "/prints", checkout: "/bag", order: "/", info: "/", work: "/" };
+const parentOf = (top) => (top === "work" && itemCur ? "/prints/" + itemCur.type : PARENT[top] || "/");
 function chrome(top, r) {
-  $("#ctr").hidden = !(top === "" || top === "index");
+  $("#ctr").hidden = IS_SHOP || !(top === "" || top === "index");
   document.querySelector("footer").hidden = ["bag", "checkout", "order"].includes(top);
   $("#pline").hidden = top !== "series";
   const showBack = top in PARENT; $("#back").hidden = !showBack;
-  const tab = top === "" || top === "index" || top === "series" ? "work" : ["bag", "checkout", "order"].includes(top) ? "bag" : top;
-  document.querySelectorAll("#dock button").forEach((b) => { if (b.dataset.k === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  let tab = top === "" || top === "index" || top === "series" ? "work" : ["bag", "checkout", "order"].includes(top) ? "bag" : top;
+  if (IS_SHOP && top === "prints") tab = TYPES[r.parts[1]] && printTypes().includes(r.parts[1]) ? r.parts[1] : printTypes()[0];
+  if (IS_SHOP && top === "work" && itemCur) tab = itemCur.type;
+  dock.querySelectorAll("[data-k]").forEach((b) => { if (b.dataset.k === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   let t = TITLES[top] || SHOP.name;
   if (top === "series") { const s = model.find((x) => x.slug === r.parts[1]); t = s ? s.title : t; }
-  document.title = top === "" ? SHOP.name : t + " — " + SHOP.name;
+  if (top === "work" && itemCur) t = itemCur.title;
+  if (IS_SHOP && top === "prints") t = (TYPES[tab] || {}).label || t;
+  document.title = top === "" ? SHOP.name : t + " — " + SHOP.name + (IS_SHOP ? " " + SITES.shopLabel : "");
   onScroll();
 }
-$("#back").onclick = () => { if (depth > 0) history.back(); else go(PARENT[curTop] || "/"); };
+$("#back").onclick = () => { if (depth > 0) history.back(); else go(parentOf(curTop)); };
 $("#name").onclick = (e) => { e.preventDefault(); if (sheetOpen) closeSheetUI(); go("/"); };
 /* 站內連結一律走 go()，讓「返回」與捲動位置還原維持一致 */
 document.addEventListener("click", (e) => {
@@ -766,10 +944,13 @@ document.addEventListener("click", (e) => {
 });
 addEventListener("hashchange", onRoute);
 
-/* Dock：永遠固定在畫面底部 */
-const TABS = [["about", "About", "/about"], ["work", "Work", "/"], ["archive", "Archive", "/archive"], ["sheet", "Saved", "/sheet"], ["prints", "Shop", "/prints"], ["bag", "Bag", "/bag"]];
+/* Dock：永遠固定在畫面底部。兩個網站各一組；連到另一個網站的項目用一般連結（不走 go()） */
+const TABS = IS_SHOP
+  ? [...printTypes().map((t) => [t, TYPES[t].label, "/prints/" + t]), ["sheet", "Saved", "/sheet"], ["info", "Info", "/info"], ["bag", "Bag", "/bag"], ["ext", "← Work", toFolio("/")]]
+  : [["about", "About", "/about"], ["work", "Work", "/"], ["archive", "Archive", "/archive"], ["sheet", "Saved", "/sheet"], ["ext", "Shop ↗", toShop("/")]];
 const dock = $("#dock");
-TABS.forEach(([k, l, p], i) => {
+TABS.forEach(([k, l, p]) => {
+  if (k === "ext") { const a = el("a", "ext"); a.href = p; a.dataset.k = k; a.dataset.l = l; dock.appendChild(a); return; }
   const b = el("button"); b.type = "button"; b.dataset.k = k; b.dataset.l = l;
   b.onclick = () => { if (sheetOpen) closeSheetUI(); go(p); }; dock.appendChild(b);
 });
@@ -777,7 +958,7 @@ $("#f-top").onclick = () => scrollTo({ top: 0, behavior: "smooth" });
 document.querySelectorAll(".fbtn").forEach((b) => { b.onclick = () => go("/sheet"); });
 function updCounts() {
   document.querySelectorAll(".fbtn").forEach((b) => { b.textContent = `${SAVED} (${folder.length})`; });
-  dock.querySelectorAll("button").forEach((b) => { b.textContent = b.dataset.k === "bag" ? `Bag (${bagCount()})` : b.dataset.k === "sheet" ? `${SAVED} (${folder.length})` : b.dataset.l; b.classList.toggle("has", b.dataset.k === "bag" && bagCount() > 0); });
+  dock.querySelectorAll("[data-k]").forEach((b) => { b.textContent = b.dataset.k === "bag" ? `Bag (${bagCount()})` : b.dataset.k === "sheet" ? `${SAVED} (${folder.length})` : b.dataset.l; b.classList.toggle("has", b.dataset.k === "bag" && bagCount() > 0); });
   syncBuyBtns(); syncSave(true);
   if (sheetOpen) syncSheet();
 }
@@ -791,6 +972,15 @@ function onScroll() {
 let tk = false;
 addEventListener("scroll", () => { if (!tk) { tk = true; requestAnimationFrame(() => { tk = false; onScroll(); }); } }, { passive: true });
 topBtn.onclick = () => scrollTo({ top: 0, behavior: "smooth" });
+
+/* 另一個分頁（或另一個網站）改了收藏或購物車時，這邊的數字與頁面即時同步 */
+addEventListener("storage", (e) => {
+  if (e.key !== NS + "sheet" && e.key !== NS + "bag") return;
+  readStore(); updCounts();
+  if (curTop === "sheet") renderSheetPage();
+  else if (IS_SHOP && curTop === "bag") renderBag();
+  else if (IS_SHOP && curTop === "work" && itemCur) renderItem(itemCur);
+});
 
 /* ---------- 啟動 ---------- */
 updCounts();

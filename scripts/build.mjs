@@ -192,6 +192,7 @@ for (const dir of dirs) {
     works.push({
       id, title: m.title || prettify(f), type: m.type, price: m.price ?? '', desc: m.desc || '', spec: m.spec || '', buy: m.buy || '',
       edition: m.edition ?? null, sold: m.sold ?? 0, status: m.status || 'available', options: m.options || [], maxQty: m.maxQty ?? null,
+      ...(m.shop === false ? { shop: false } : {}),   // "shop": false＝強制不上架（購物網站不列出）
       ...langFields(m),
       ...out,
     });
@@ -226,27 +227,47 @@ for (const f of ['favicon.ico', 'favicon.svg', 'og.jpg', 'CNAME']) {
 await fs.writeFile(path.join(OUT, 'data', 'site.json'), JSON.stringify(outSite, null, 2));
 await fs.writeFile(path.join(OUT, 'data', 'works.json'), JSON.stringify({ generated: new Date().toISOString(), series }, null, 2));
 
-/* index.html：填入標題、描述，以及無 JS／搜尋引擎用的作品清單 */
-let html = await fs.readFile(path.join(ROOT, 'index.html'), 'utf8');
-const items = series.flatMap((s) => s.works.map((w) =>
-  `<li>${esc(w.title)} (${esc(s.title)}${s.date ? ', ' + esc(s.date) : ''})${w.price ? ' — ' + esc(w.price) : ''}${w.buy ? ` <a href="${esc(w.buy)}">${esc(w.type)}</a>` : ''}</li>`));
-const seo = `<noscript><h1>${esc(site.name)}</h1><ul>${items.join('')}</ul></noscript>`;
-html = html.replace(/<!-- build:seo:start -->[\s\S]*?<!-- build:seo:end -->/,
-  () => `<!-- build:seo:start -->\n${seo}\n<!-- build:seo:end -->`);
-html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(site.name)}, Photography</title>`);
-if (site.description) html = html.replace(/(<meta name="description" content=")[^"]*(")/, (_, a, b) => a + esc(site.description) + b);
-await fs.writeFile(path.join(OUT, 'index.html'), html);
+/* 兩個網站：作品網站 dist/index.html、購物網站 dist/shop/index.html（同一份 index.html，資產路徑改成 ../）
+   上架判斷與 assets/app.js 的 inShop() 相同：有填價格（price 或 options）才上架，"shop": false 可強制不上架 */
+const amount = (p) => (typeof p === 'number' ? p : Number(String(p || '').replace(/[^\d.]/g, '')) || 0);
+const inShop = (w) => w.shop !== false && (amount(w.price) > 0 || (w.options || []).length > 0);
+const sites = { portfolioUrl: '../', shopUrl: 'shop/', shopLabel: 'Shop', ...(site.sites || {}) };
+const src = await fs.readFile(path.join(ROOT, 'index.html'), 'utf8');
+function page(kind) {
+  const shop = kind === 'shop';
+  /* 無 JS／搜尋引擎用的清單：作品網站不列價格；購物網站只列上架作品並附上價格 */
+  const items = series.flatMap((s) => s.works.filter((w) => !shop || inShop(w)).map((w) =>
+    `<li>${esc(w.title)} (${esc(s.title)}${s.date ? ', ' + esc(s.date) : ''})${shop && w.price ? ' — ' + esc(w.price) : ''}${shop && w.buy ? ` <a href="${esc(w.buy)}">${esc(w.type)}</a>` : ''}</li>`));
+  const seo = `<noscript><h1>${esc(site.name)}${shop ? ' ' + esc(sites.shopLabel) : ''}</h1><ul>${items.join('')}</ul></noscript>`;
+  let html = src.replace(/<!-- build:seo:start -->[\s\S]*?<!-- build:seo:end -->/,
+    () => `<!-- build:seo:start -->\n${seo}\n<!-- build:seo:end -->`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(site.name)}, ${shop ? esc(sites.shopLabel) : 'Photography'}</title>`);
+  const desc = shop ? (site.shopDescription || site.description) : site.description;
+  if (desc) html = html.replace(/(<meta name="description" content=")[^"]*(")/, (_, a, b) => a + esc(desc) + b);
+  if (shop) {
+    html = html.replace(/<body data-site="portfolio">/, '<body data-site="shop" data-base="../">')
+      .replace(/(href|src)="assets\//g, '$1="../assets/')
+      .replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#f3f2ee">');
+    if (!html.includes('data-site="shop"')) warn('index.html 的 <body> 要寫成 <body data-site="portfolio">，購物網站才產生得出來');
+  }
+  return html;
+}
+await fs.writeFile(path.join(OUT, 'index.html'), page('portfolio'));
+await fs.mkdir(path.join(OUT, 'shop'), { recursive: true });
+await fs.writeFile(path.join(OUT, 'shop', 'index.html'), page('shop'));
+const shopCount = series.reduce((n, s) => n + s.works.filter(inShop).length, 0);
 
 if (site.url) {
   const base = site.url.replace(/\/$/, '');
   await fs.writeFile(path.join(OUT, 'sitemap.xml'),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${esc(base)}/</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url></urlset>\n`);
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/shop/'].map((u) => `<url><loc>${esc(base)}${u}</loc><lastmod>${new Date().toISOString().slice(0, 10)}</lastmod></url>`).join('')}</urlset>\n`);
   await fs.writeFile(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`);
 }
 
 /* ---------- 報告 ---------- */
 const total = series.reduce((n, s) => n + s.works.length, 0);
 console.log(`✔ ${series.length} 個系列、${total} 件作品 → dist/   （圖片壓縮：${sharp ? '開' : '關，未安裝 sharp'}）`);
+console.log(`✔ 購物網站 dist/shop/：上架 ${shopCount} 件（有填價格的作品；"shop": false 不上架）`);
 if (warnings.length) {
   console.log(`\n⚠ ${warnings.length} 個提醒：`);
   for (const w of warnings) console.log('  · ' + w);
