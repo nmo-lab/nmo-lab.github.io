@@ -13,8 +13,7 @@
   "sites": {
     "portfolioUrl": "../",
     "shopUrl": "shop/",
-    "shopLabel": "Shop",
-    "shopLabel_zh": "商品"
+    "shopLabel": "Shop"
   },
   "shopDescription": "NMO-LAB shop: signed archival prints and digital files.",
   "types": {

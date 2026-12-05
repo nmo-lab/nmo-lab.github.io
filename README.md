@@ -35,7 +35,7 @@ nmo-lab-site/
 | 網站 | 網址 | 內容 |
 |---|---|---|
 | 作品網站 | `/`（`dist/index.html`） | Work（Overview／Index／系列頁）、Archive、About、Saved。**不顯示價格**；有上架的作品只多一個小連結「Available as Edition ↗」，連到購物網站的同一件作品 |
-| 購物網站 | `/shop/`（`dist/shop/index.html`） | Editions、Digital Files、作品頁、Bag＋結帳（同一頁）、訂單確認、Info（購買須知）。米白底、規格表風格 |
+| 購物網站 | `/shop/`（`dist/shop/index.html`） | Editions、Digital Files、作品頁、Bag＋結帳（同一頁）、訂單確認、Info（購買須知）。白底、規格表風格，桌機版面寬 1000px |
 
 - **哪些作品會上架**：有填 `price`（大於 0）或 `options` 的作品就會出現在購物網站；想強制不上架，在該作品寫 `"shop": false`。沒上架的作品只在作品網站。
 - **共用的東西**：兩個網站在同一個網域，所以收藏（Saved）、購物車、語言設定是同一份；在一邊收藏，另一邊立刻看得到。

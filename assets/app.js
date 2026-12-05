@@ -150,7 +150,7 @@ function addToBag(w, opt, quiet) {
 document.title = SHOP.name;
 T("#name", SHOP.name);
 /* 購物網站：站名旁邊的小字標籤（文字來自 site.json 的 sites.shopLabel） */
-if (IS_SHOP) $("#name").appendChild(el("span", "sitelbl", esc(SITES.shopLabel)));
+if (IS_SHOP) { const sl = el("span", "sitelbl", esc(SITES.shopLabel)); sl.setAttribute("translate", "no"); $("#name").appendChild(sl); }   /* 中英文版都顯示英文 NMO-LAB SHOP */
 document.documentElement.dataset.site = SITE;
 $("#mail").href = "mailto:" + SHOP.email; T("#mail", SHOP.email);
 $("#nl").onsubmit = (e) => { e.preventDefault(); const m = e.target.querySelector("input").value;
@@ -586,20 +586,25 @@ function renderBag() {
     shelf(em, "Available now");
     return;
   }
-  const list = el("div", "bagl");
+  /* 購物車清單：像一張表（圖／作品／尺寸與版本／數量／金額／移除）；手機改成圖在左、其餘疊在右邊 */
+  const list = el("div", "bagl", `<div class="bl bh up"><span></span><span>Work</span><span>Format</span><span>Qty</span><span>Price</span><span></span></div>`);
   bag.forEach((l, i) => {
     const w = byId(l.id);
     const row = el("article", "bl", `<a class="bi" href="#/work/${esc(w.id)}"></a>
-      <div class="bm"><div class="bt serif"></div><div class="mute bs"></div><div class="bo"></div>
-        <div class="bq"><button type="button" aria-label="Decrease">−</button><span>${l.qty}</span><button type="button" aria-label="Increase">+</button></div></div>
-      <div class="bp"><div class="lp"></div></div>`);
+      <div class="bw"><a class="bt" href="#/work/${esc(w.id)}"></a><div class="bs mono"></div></div>
+      <div class="bo"></div>
+      <div class="bq"><button type="button" aria-label="Decrease">−</button><span>${l.qty}</span><button type="button" aria-label="Increase">+</button></div>
+      <div class="lp"></div>
+      <button type="button" class="brm up">Remove</button>`);
     row.querySelector(".bi").appendChild(mk(w));
     row.querySelector(".bt").textContent = w.title;
-    row.querySelector(".bs").textContent = `${w.sname} · ${TYPES[w.type].label}${w.spec ? " · " + w.spec : ""}`;
+    row.querySelector(".bs").textContent = `${w.idx} · ${TYPES[w.type].label}`;
     row.querySelector(".lp").textContent = money(lineAmount(l));
+    row.querySelector(".brm").onclick = () => { bag.splice(i, 1); saveBag(); renderBag(); };
+    if (!w.options.length) { const sp = el("span", "mute"); sp.textContent = w.spec || ""; row.querySelector(".bo").appendChild(sp); }
     if (w.options.length) {
       const sel = el("select"); sel.setAttribute("aria-label", "Option");
-      w.options.forEach((o, k) => { const op = el("option"); op.value = k; op.textContent = `${o.label} — ${money(o.price)}`; if (k === (l.opt || 0)) op.selected = true; sel.appendChild(op); });
+      w.options.forEach((o, k) => { const op = el("option"); op.value = k; op.textContent = o.label; if (k === (l.opt || 0)) op.selected = true; sel.appendChild(op); });
       sel.onchange = () => {
         const nopt = +sel.value, dup = bag.find((x, j) => j !== i && x.id === l.id && (x.opt || 0) === nopt);
         if (dup) { dup.qty = Math.min(maxQty(w), dup.qty + l.qty); bag.splice(i, 1); } else l.opt = nopt;
@@ -819,7 +824,8 @@ function renderItem(w) {
 function renderInfo() {
   const inner = shopView("#v-info", "Info");
   const box = el("div", "info");
-  box.appendChild(el("p", "vnote serif ilead", "Every order is a request first. We confirm availability and shipping by email, then send payment details."));
+  const top = el("div", "itop"); box.appendChild(top);
+  top.appendChild(el("p", "vnote serif ilead", "Every order is a request first. We confirm availability and shipping by email, then send payment details."));
   const row = (no, title) => { const r = el("section", "ir", '<h2 class="ih up"></h2><div class="ib"></div><div class="if"></div>'); r.children[0].textContent = `${pad(no)}  ${title}`; box.appendChild(r); return r; };
   let n = 0;
   POLICIES.forEach((p) => {
@@ -841,6 +847,13 @@ function renderInfo() {
     if (/^\S+@\S+\.\S+$/.test(v)) { const a = el("a", "u2"); a.href = "mailto:" + v; a.textContent = v; sp.appendChild(a); } else sp.textContent = v;
     p.appendChild(sp); r.children[1].appendChild(p);
   });
+  /* 右上角目錄：點了捲到該節 */
+  const nav = el("nav", "inav mono");
+  box.querySelectorAll("section.ir").forEach((sec) => {
+    const b = el("button"); b.type = "button"; b.textContent = sec.querySelector(".ih").textContent.replace(/s+/g, " ");
+    b.onclick = () => sec.scrollIntoView({ behavior: "smooth" }); nav.appendChild(b);
+  });
+  top.appendChild(nav);
   inner.appendChild(box);
 }
 

@@ -127,6 +127,7 @@
     const v = n.nodeValue; if (!v) return;
     if (lang === "zh" && v.trim() === "." && n.parentNode && n.parentNode.closest && n.parentNode.closest("#co-msg")) { n.nodeValue = "。"; return; }
     if (!/[A-Za-z]/.test(v)) return;
+    if (n.parentNode && n.parentNode.closest && n.parentNode.closest('[translate="no"]')) return;   /* translate="no"：固定英文（例如購物網站左上的 SHOP） */
     const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(v), r = zhPunct(tr(m[2]));
     if (r !== m[2]) n.nodeValue = m[1] + r + m[3];
   };

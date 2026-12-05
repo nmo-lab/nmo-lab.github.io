@@ -890,3 +890,105 @@ body[data-site="shop"]{--bg:#f3f2ee;--ink:#161616;--mute:#6f6e69;--line:#c9c7c0;
 .xl2{flex-direction:column;align-items:flex-start;gap:3px}
 /* 作品頁：收藏／來信詢問／查看作品 三個小連結同字級 */
 .itlk>*{font-size:11px;line-height:1.4}
+
+/* ===== 購物網站修正：白底、圖片不加灰框、數位檔案圖放大；左上 NMO-LAB SHOP 中英文都用英文 ===== */
+body[data-site="shop"]{--bg:#fff;--box:transparent}
+#name .sitelbl{font:inherit;letter-spacing:inherit;color:inherit;margin-left:.3em;vertical-align:baseline}
+:root[lang="zh-Hant"] #name .sitelbl{font-family:"Inter",system-ui,sans-serif;letter-spacing:inherit}
+/* 實體作品：圖片貼齊框底（緊接在作品名稱上方），不加灰底與內距 */
+.xim{padding:0;align-items:flex-end;justify-content:flex-start}
+/* 作品頁：大圖不加灰底，靠左上 */
+.itf{padding:0;min-height:0;justify-content:flex-start;align-items:flex-start}
+@media(min-width:900px){.itf{min-height:0;padding:0}.itf img{max-height:calc(100vh - var(--cs) - 140px)}}
+/* 數位檔案：縮圖放大、不加灰底 */
+.xr{grid-template-columns:5.5em 200px minmax(0,1.4fr) minmax(0,1.6fr) 7em minmax(9em,auto)}
+.xth{width:200px;height:auto;padding:0;background:none;justify-content:flex-start}
+.xth img{max-height:200px}
+.slip{background:#fff}
+@media(max-width:759px){
+  .xr{grid-template-columns:120px minmax(0,1fr) auto}
+  .xth{width:120px}
+  .xth img{max-height:150px}
+}
+/* ===== 購物網站：整體版面收窄到 1120px（頂欄、分頁列、內容、頁尾一起），避免區塊太寬、一行字太長 ===== */
+@media(min-width:1160px){
+  body[data-site="shop"] .hd,body[data-site="shop"] .bar,body[data-site="shop"] .page,body[data-site="shop"] .shopv{max-width:1120px}
+  body[data-site="shop"] #back{left:calc((100% - 1120px)/2 + var(--pad))}
+  body[data-site="shop"] .shopv .vh{left:calc((100% - 1120px)/2 + var(--pad) + 40px)}
+  body[data-site="shop"] .shopv::before{left:calc((100% - 1120px)/2 + var(--pad));right:calc((100% - 1120px)/2 + var(--pad))}
+  body[data-site="shop"] .shopv .fbtn{right:calc((100% - 1120px)/2 + var(--pad))}
+  body[data-site="shop"] .xs{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* 說明文字一行不超過約 34 個字寬 */
+body[data-site="shop"] .info .ib p,body[data-site="shop"] .itd,body[data-site="shop"] .orda .vnote,body[data-site="shop"] .bagleft .vnote{max-width:34em}
+body[data-site="shop"] .xr{grid-template-columns:5em 180px minmax(0,1.2fr) minmax(0,1.6fr) 6.5em auto}
+body[data-site="shop"] .xth{width:180px}
+@media(max-width:759px){body[data-site="shop"] .xr{grid-template-columns:120px minmax(0,1fr) auto}body[data-site="shop"] .xth{width:120px}}
+
+/* ===== 購物網站：桌機左右留白加大（--pad 15px → 40px），版面上限 1120px ===== */
+@media(min-width:900px){body[data-site="shop"]{--pad:40px}}
+
+/* 購物車清單：表格（圖／作品／尺寸與版本／數量／金額／移除） */
+.bagl .bl{grid-template-columns:64px minmax(0,1fr) 140px 92px 96px 56px;gap:0 16px;align-items:center;padding:12px 0;border-bottom:0;border-top:1px solid var(--line)}
+.bagl .bl.bh{padding:0 0 6px;border-top:0;font:400 10px var(--mono);letter-spacing:.06em;color:var(--mute)}
+.bagl .bh>span:nth-child(5){text-align:right}
+.bagl .bi img{width:64px;height:56px;aspect-ratio:auto;object-fit:contain;object-position:left center;background:none}
+.bagl .bw{min-width:0}
+.bagl .bt{display:block;font:400 16px/1.3 var(--serif)}
+.bagl .bt:hover{text-decoration:underline;text-underline-offset:3px}
+.bagl .bs{margin:2px 0 0;font-size:10px;color:var(--mute)}
+.bagl .bo{margin:0;min-width:0}
+.bagl .bo select{width:100%}
+.bagl .bo .mute{font-size:11px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bagl .lp{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.brm{font-size:10px;letter-spacing:.06em;color:var(--mute);text-decoration:underline;text-underline-offset:3px;text-align:right;padding:0}
+.brm:hover{color:var(--ink)}
+.bagsum{border-top:1px solid var(--ink);padding-top:8px}
+@media(min-width:900px){.bagco{gap:80px}}
+@media(max-width:759px){
+  .bagl .bl.bh{display:none}
+  .bagl .bl{grid-template-columns:72px minmax(0,1fr) auto;grid-template-areas:"bi bw lp" "bi bo bo" "bi bq brm";gap:8px 12px;align-items:start;padding:14px 0}
+  .bagl .bi{grid-area:bi}.bagl .bw{grid-area:bw}.bagl .bo{grid-area:bo}.bagl .bq{grid-area:bq;justify-self:start}.bagl .lp{grid-area:lp}.brm{grid-area:brm;align-self:center}
+  .bagl .bi img{width:72px;height:auto;max-height:96px}
+}
+:root[lang="zh-Hant"] .bagl .bt{font-size:14px;line-height:1.5}
+
+/* 訂單表單：標籤在左、輸入在右，一行一條細線 */
+.bagright .f{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:0 12px;min-height:42px;margin:0;border-bottom:1px solid var(--line)}
+.bagright .f>span{margin:0;font:400 10px var(--mono);letter-spacing:.06em;color:var(--mute)}
+.bagright .f input,.bagright .f textarea,.bagright .f select,
+.bagright .f input:focus,.bagright .f textarea:focus,.bagright .f select:focus{border:0;padding:10px 0}
+.bagright .f:focus-within{border-bottom-color:var(--ink)}
+.bagright .cof fieldset{margin-bottom:26px;padding-top:0}
+.bagright .cof legend{margin-bottom:4px}
+.bagright .cof fieldset>.vnote{margin:8px 0 0}
+
+/* 購買須知：頂端一列（說明＋右側目錄）；說明與重點欄收窄 */
+.itop{display:flex;flex-direction:column;gap:14px;margin:14px 0 32px}
+.itop .ilead{margin:0!important;max-width:30em}
+.inav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.inav button{color:inherit;padding:0;white-space:nowrap}
+.inav button:hover{color:var(--ink)}
+.info .ib{max-width:440px}
+@media(min-width:760px){
+  .itop{flex-direction:row;justify-content:space-between;align-items:flex-start;gap:40px;margin:24px 0 44px}
+  .itop .ilead{font-size:20px;line-height:1.3}
+  .inav{flex-direction:column;align-items:flex-end;gap:2px}
+  .info .if{justify-self:end;width:100%;max-width:360px}
+}
+:root[lang="zh-Hant"] .itop .ilead{font-size:16px;line-height:1.7}
+/* 購物車表格（桌機）：「移除」放在金額下方，作品名稱欄留寬一點 */
+@media(min-width:760px){
+  .bagl .bl{grid-template-columns:56px minmax(0,1fr) 116px 76px 84px;row-gap:4px}
+  .bagl .bl.bh>span:last-child{display:none}
+  .bagl .bi{grid-row:span 2}
+  .bagl .bi img{width:56px;height:52px}
+  .bagl .bl:not(.bh)>.bw,.bagl .bl:not(.bh)>.bo,.bagl .bl:not(.bh)>.bq,.bagl .bl:not(.bh)>.lp{grid-row:1}
+  .brm{grid-column:5;grid-row:2;justify-self:end}
+  .bagl .bq button{width:24px;height:28px}
+  .bagl .bq span{min-width:22px}
+}
+@media(min-width:760px){
+  .bagl .bl:not(.bh)>.bi{grid-column:1;grid-row:1 / span 2;align-self:start}
+  .bagl .bl:not(.bh)>.bw{grid-column:2}.bagl .bl:not(.bh)>.bo{grid-column:3}.bagl .bl:not(.bh)>.bq{grid-column:4}.bagl .bl:not(.bh)>.lp{grid-column:5}
+}

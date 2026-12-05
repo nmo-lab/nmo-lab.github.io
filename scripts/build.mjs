@@ -246,8 +246,7 @@ function page(kind) {
   if (desc) html = html.replace(/(<meta name="description" content=")[^"]*(")/, (_, a, b) => a + esc(desc) + b);
   if (shop) {
     html = html.replace(/<body data-site="portfolio">/, '<body data-site="shop" data-base="../">')
-      .replace(/(href|src)="assets\//g, '$1="../assets/')
-      .replace(/<meta name="theme-color" content="[^"]*">/, '<meta name="theme-color" content="#f3f2ee">');
+      .replace(/(href|src)="assets\//g, '$1="../assets/');
     if (!html.includes('data-site="shop"')) warn('index.html 的 <body> 要寫成 <body data-site="portfolio">，購物網站才產生得出來');
   }
   return html;
