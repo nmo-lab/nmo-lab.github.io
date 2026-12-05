@@ -67,7 +67,7 @@
     "You will not be charged yet.": "目前尚未收費。", "Free": "免運費", "Select region": "請先選擇配送地區", "To be confirmed": "待確認", "Total": "總計",
     "Sending…": "送出中…", "We could not send your request automatically.": "訂單無法自動送出。", "Send it by email instead": "改用電子郵件寄出",
     /* Order */
-    "Order request received": "已收到你的訂單", "One last step": "還差最後一步", "Order not found": "找不到這筆訂單", "Order": "訂單",
+    "Order request received": "已收到你的訂單", "One last step": "還差最後一步", "Review and send": "確認並寄出訂單", "View details": "查看詳情", "Shipping & returns": "購買須知", "Order not found": "找不到這筆訂單", "Order": "訂單",
     "We could not find this order on this device.": "這台裝置上找不到這筆訂單的紀錄。", "Back to Work": "回到作品",
     "Your order request is ready. Send it by email so we can confirm availability and reply with payment instructions.": "訂單已經準備好了。請用電子郵件寄給我們，確認庫存後會回信告訴你付款方式。",
     "Send Order by Email": "以電子郵件寄出訂單", "Copy Order Summary": "複製訂單內容", "Payment": "付款方式",
@@ -86,6 +86,9 @@
     "Contact": "聯絡",
     /* 購物網站：訂單單據 */
     "Order request": "訂單申請", "No.": "編號", "Date": "日期", "For": "訂購人", "From": "寄件", "Item": "品項", "Qty": "數量",
+    "Prev": "上一件", "Next": "下一件",
+    "Help": "說明", "Connect": "聯絡", "Show:": "顯示：", "All": "全部", "Sold": "已售出",
+    "Prints & digital files in the shop ↗": "商店：實體作品與數位檔案 ↗", "No works match this filter.": "沒有符合條件的作品。",
     "Title": "作品名稱", "Status": "狀態", "Note": "備註", "Sent — awaiting confirmation": "已寄出・等待確認", "Not sent yet": "尚未寄出",
   };
   const PATTERNS = [

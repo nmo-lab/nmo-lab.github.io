@@ -91,19 +91,67 @@
       "title": "Printing & Shipping",
       "text": "每張相紙手工包裝，確認付款後 3 至 5 個工作天內寄出，以硬挺紙筒或平板包裝；可客製尺寸與裝裱，歡迎來信詢問。國際運送的關稅由收件人負擔。數位檔案以電子郵件交付，不需運費。（範例文字，請改成你的實際規則）",
       "title_zh": "輸出與運送",
-      "text_en": "Each print is hand-packed and shipped within 3–5 business days of confirmed payment, in a rigid tube or flat packaging. Custom sizes and framing are available, please enquire by email. Import duties on international shipments are paid by the recipient. Digital files are delivered by email with no shipping fee. (Sample text — replace with your actual rules.)"
+      "text_en": "Each print is hand-packed and shipped within 3–5 business days of confirmed payment, in a rigid tube or flat packaging. Custom sizes and framing are available, please enquire by email. Import duties on international shipments are paid by the recipient. Digital files are delivered by email with no shipping fee. (Sample text — replace with your actual rules.)",
+      "facts": [
+        {
+          "k": "Dispatch",
+          "v": "3–5 business days",
+          "k_zh": "寄出",
+          "v_zh": "3 至 5 個工作天"
+        },
+        {
+          "k": "Digital files",
+          "v": "By email, no fee",
+          "k_zh": "數位檔案",
+          "v_zh": "電子郵件，免運費"
+        }
+      ]
     },
     {
       "title": "Returns",
       "text": "商品若於運送中受損，請在收到後 7 天內附照片來信，我們會補寄或退款。數位檔案一旦交付，恕不退款。（範例文字，請依你的實際政策與當地法規調整）",
       "title_zh": "退換貨",
-      "text_en": "If an item is damaged in transit, email us photos within 7 days of receipt and we will reship or refund. Digital files are non-refundable once delivered. (Sample text — adjust to your actual policy and local regulations.)"
+      "text_en": "If an item is damaged in transit, email us photos within 7 days of receipt and we will reship or refund. Digital files are non-refundable once delivered. (Sample text — adjust to your actual policy and local regulations.)",
+      "facts": [
+        {
+          "k": "Damaged in transit",
+          "v": "Within 7 days",
+          "k_zh": "運送中受損",
+          "v_zh": "收到後 7 天內"
+        },
+        {
+          "k": "Digital files",
+          "v": "Non-refundable",
+          "k_zh": "數位檔案",
+          "v_zh": "交付後不退款"
+        }
+      ]
     },
     {
       "title": "Authenticity",
       "text": "限量版相紙皆附簽名與編號，並附真品證明卡。（範例文字，請改成你的實際做法）",
       "title_zh": "真品證明",
-      "text_en": "Every limited-edition print is signed and numbered, and comes with a certificate of authenticity. (Sample text — replace with your actual practice.)"
+      "text_en": "Every limited-edition print is signed and numbered, and comes with a certificate of authenticity. (Sample text — replace with your actual practice.)",
+      "facts": [
+        {
+          "k": "Signed",
+          "v": "Yes",
+          "k_zh": "簽名",
+          "v_zh": "有"
+        },
+        {
+          "k": "Numbered",
+          "v": "Yes",
+          "k_zh": "編號",
+          "v_zh": "有"
+        },
+        {
+          "k": "Certificate",
+          "v": "Included",
+          "k_zh": "真品證明卡",
+          "v_zh": "附"
+        }
+      ]
     }
   ]
 }

@@ -992,3 +992,225 @@ body[data-site="shop"] .xth{width:180px}
   .bagl .bl:not(.bh)>.bi{grid-column:1;grid-row:1 / span 2;align-self:start}
   .bagl .bl:not(.bh)>.bw{grid-column:2}.bagl .bl:not(.bh)>.bo{grid-column:3}.bagl .bl:not(.bh)>.bq{grid-column:4}.bagl .bl:not(.bh)>.lp{grid-column:5}
 }
+
+/* ==========================================================================
+   兩個網站共用的外框（依設計稿，讓作品網站與購物網站看起來一致）
+   · 電腦版（≥900px）：頁首四欄＝站名／Enquiries／主要分頁／收藏・購物車・語言・另一個網站；不用底部 Dock
+   · 左右留白 40–80px（隨視窗寬度），版面最寬 1440px
+   · 頁尾改成同一套 12 欄排法
+   · 手機版：維持底部 Dock，頁首右上只有語言切換
+   ========================================================================== */
+.hnav,.hsec>[data-k]{display:none}
+.hsec{position:absolute;right:var(--pad);top:calc(var(--safet) + 14px)}
+.hd .hsec .lang{position:static}
+.hnav a,.hsec>a{text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+@media(min-width:900px){
+  body[data-site]{--pad:clamp(40px,5.6vw,80px);padding-bottom:var(--safeb)}
+  #dock{display:none}
+  #top{bottom:calc(24px + var(--safeb))}
+  #toast{bottom:calc(28px + var(--safeb))}
+  .hd{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:16px}
+  .hnav{display:flex;flex-wrap:wrap;gap:4px 18px}
+  .hsec{position:static;display:flex;justify-content:flex-end;align-items:baseline;flex-wrap:wrap;gap:4px 18px}
+  .hsec>[data-k]{display:inline}
+  .hnav a,.hsec>a{color:var(--mute)}
+  .hnav a:hover,.hsec>a:hover{color:var(--ink)}
+  .hnav a[aria-current="page"],.hsec>a[aria-current="page"]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+  .hsec>a[data-k="bag"].has{color:var(--ink)}
+  :root[lang="zh-Hant"] .hnav a,:root[lang="zh-Hant"] .hsec>a{font-weight:400;letter-spacing:.04em}
+
+  /* 寬度：最寬 1440px，兩側用 --pad */
+  body[data-site] .hd,body[data-site] #ctr,body[data-site] .bar,body[data-site] .page,body[data-site] .shopv{max-width:1440px}
+  body[data-site] #back{left:calc(max(0px,(100% - 1440px)/2) + var(--pad))}
+  body[data-site] #pline{left:max(0px,(100% - 1440px)/2);right:max(0px,(100% - 1440px)/2)}
+  body[data-site] .shopv .vh{left:calc(max(0px,(100% - 1440px)/2) + var(--pad) + 40px)}
+  body[data-site] .shopv::before{left:calc(max(0px,(100% - 1440px)/2) + var(--pad));right:calc(max(0px,(100% - 1440px)/2) + var(--pad))}
+  body[data-site] .shopv .fbtn,body[data-site] #v-project .fbtn{right:calc(max(0px,(100% - 1440px)/2) + var(--pad))}
+
+  /* 頁尾：12 欄；電子報標題 3 欄、內容 5 欄、版權 2 欄、時間與 Top 2 欄 */
+  footer{grid-template-columns:repeat(12,minmax(0,1fr));column-gap:16px;border-top:1px solid var(--ink);padding-top:12px}
+  footer>:nth-child(1){grid-column:1 / span 3}
+  footer>:nth-child(2){grid-column:4 / span 5}
+  footer .fl{grid-column:9 / span 2;margin-top:0;align-items:flex-start}
+  footer .fr{grid-column:11 / span 2;margin-top:0;flex-direction:column;align-items:flex-end;gap:10px}
+}
+@media(min-width:1200px){body[data-site="shop"] .xs{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* 購物網站作品頁：編號那一列右邊放「第幾件／上一件／下一件」 */
+.itkr{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.itpn{display:flex;gap:14px;font-size:11px;white-space:nowrap}
+.itpn a:hover{text-decoration:underline;text-underline-offset:3px}
+/* 900–1199px：頁首選單間距縮小，右欄不換行 */
+@media(min-width:900px) and (max-width:1199px){.hnav,.hsec{column-gap:12px}.hnav a,.hsec>a,.hd .hsec .lang{font-size:11px}}
+@media(min-width:900px) and (max-width:1199px){.hd{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.6fr)}}
+
+/* ===== 頁首的 Enquiries／Email 暫時隱藏（HTML／JS 都還在；要恢復就刪掉下面這兩行） ===== */
+.hd .henq{display:none}
+@media(min-width:900px){.hnav{grid-column:3}.hsec{grid-column:4}}
+
+/* ===== 頁尾：Help／Connect／電子報／版權與時間（手機：Help、Connect 並排，電子報整列） ===== */
+.flist{list-style:none;margin-top:6px}
+.flist li{margin:2px 0}
+.flist a{color:var(--mute)}
+.flist a:hover{color:var(--ink)}
+footer .fhelp{grid-column:1}
+footer .fconn{grid-column:2}
+footer .fnews{grid-column:1 / -1;display:grid;grid-template-columns:35% 1fr;row-gap:0}
+footer .fnews>.up{grid-row:span 2}
+footer .fnews>p,footer .fnews>form{grid-column:2}
+@media(min-width:900px){
+  footer .fhelp{grid-column:1 / span 3}
+  footer .fconn{grid-column:4 / span 3}
+  footer .fnews{grid-column:7 / span 4;display:block}
+  footer .fnews>p{margin-top:6px}
+  footer .fl{grid-column:11 / span 2;grid-row:1;align-self:start;justify-content:flex-end;text-align:right;margin-top:0}
+  footer .fr{grid-column:11 / span 2;grid-row:1;align-self:end;margin-top:0}
+}
+
+/* ===== 實體作品：All／Available／Sold 篩選 ===== */
+.pfilt{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:0 var(--pad);margin:-8px 0 22px;font-size:11px}
+.pfilt button{color:var(--mute);padding:0}
+.pfilt button:hover{color:var(--ink)}
+.pfilt button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.pnone{padding:0 var(--pad)}
+@media(min-width:760px){
+  body[data-site="shop"] .pintro{max-width:calc(100% - 340px)}
+  .pfilt{justify-content:flex-end;margin-top:-42px;min-height:20px}
+}
+:root[lang="zh-Hant"] .pfilt button{font-weight:400}
+/* 900–1199：版權與時間改到第二列，避免窄欄重疊 */
+@media(min-width:900px) and (max-width:1199px){
+  footer .fnews{grid-column:7 / span 6}
+  footer .fl{grid-column:1 / span 6;grid-row:2;align-self:center;justify-content:flex-start;text-align:left;margin-top:18px}
+  footer .fr{grid-column:7 / span 6;grid-row:2;align-self:center;margin-top:18px}
+}
+
+/* ===== Overview 電腦版（≥900px）：左邊作品清單、右邊大圖（依使用者給的參考圖）
+   手機（<900px）沿用原本的大圖版 #ov。要整個改回大圖版：刪掉這一段 ===== */
+#ovc{display:none}
+@media(min-width:900px){
+  body[data-site="portfolio"] #ov{display:none}
+  #ovc:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;box-sizing:border-box;max-width:1440px;margin:calc(var(--hdh) + var(--rowh)) auto 0;padding:0 var(--pad);height:calc(100vh - var(--hdh) - var(--rowh) - 16px);min-height:520px}
+  .ovl{display:flex;flex-direction:column;justify-content:space-between;min-height:0;padding:8px 0 4px}
+  .ovlist{list-style:none;margin:auto 0;padding:0;overflow:auto;max-height:calc(100% - 60px)}
+  .ovr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.45fr);gap:12px;font:500 11px/1.75 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);transition:padding-left .25s ease,color .25s ease}
+  .ovr>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ovr .ovs,.ovr .ovy{opacity:0;transition:opacity .25s ease}
+  .ovr .ovy{text-align:right}
+  .ovr.on{color:var(--ink);padding-left:18px}
+  .ovr.on .ovs,.ovr.on .ovy{opacity:1}
+  .ovr:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+  .ovf{display:flex;justify-content:space-between;gap:16px;font-size:11px}
+  .ovf a{color:var(--ink)}
+  .ovp{margin:0;background:#F1F1EF;display:flex;align-items:center;justify-content:center;position:relative;min-height:0;overflow:hidden}
+  .ovp img{display:block;max-width:78%;max-height:82%;width:auto;height:auto;object-fit:contain}
+  .ovp figcaption{position:absolute;left:12px;bottom:10px;color:var(--mute);font-size:10px}
+  :root[lang="zh-Hant"] .ovr{letter-spacing:.02em;font-size:12px}
+}
+/* 總覽右邊：不要灰底框，圖片裁切填滿右半邊 */
+@media(min-width:900px){
+  .ovp{background:none}
+  .ovp img{width:100%;height:100%;max-width:none;max-height:none;object-fit:cover}
+  .ovp figcaption{color:#fff;mix-blend-mode:difference}
+}
+/* 總覽右邊的橫圖：不裁切，保持橫式，寬度放大到填滿右半邊、上下置中（直圖仍裁切填滿） */
+@media(min-width:900px){
+  .ovp.land img{width:100%;height:auto;max-height:100%;object-fit:contain}
+}
+/* 作品網站的頁尾不放「說明」（購買須知），只留聯絡、電子報、版權；要恢復就刪掉這段 */
+body[data-site="portfolio"] footer .fhelp{display:none}
+body[data-site="portfolio"] footer .fconn{grid-column:1}
+@media(min-width:900px){
+  body[data-site="portfolio"] footer .fconn{grid-column:1 / span 3}
+  body[data-site="portfolio"] footer .fnews{grid-column:7 / span 4}
+}
+@media(min-width:900px) and (max-width:1199px){
+  body[data-site="portfolio"] footer .fnews{grid-column:7 / span 6}
+}
+
+/* ===== 頁首選單 B：主要分頁緊接在名稱旁邊、放大；最右邊是收藏／購物車／語言（電腦版） ===== */
+@media(min-width:900px){
+  .hd,body[data-site] .hd{grid-template-columns:auto minmax(0,1fr) auto;column-gap:28px;align-items:baseline}
+  .hd .l{grid-column:1}
+  .hnav{grid-column:2;gap:4px 24px;align-items:baseline}
+  .hsec{grid-column:3}
+  .hnav a{font-size:15px;font-weight:500;letter-spacing:.02em;line-height:1.2}
+  .hnav a[aria-current="page"]{text-underline-offset:4px}
+  .hnav a[data-k="ext"]{margin-left:8px}
+  :root[lang="zh-Hant"] .hnav a{font-weight:500;letter-spacing:.06em}
+}
+@media(min-width:900px) and (max-width:1199px){
+  .hd,body[data-site] .hd{grid-template-columns:auto minmax(0,1fr) auto;column-gap:22px}
+  .hnav{gap:4px 18px}
+  .hnav a{font-size:14px}
+}
+
+/* ===== 總覽右邊大圖可點（進系列頁） ===== */
+@media(min-width:900px){.ovp{cursor:pointer}.ovp img{transition:opacity .25s ease}.ovp:hover img.in{opacity:.92}}
+
+/* ===== 說明頁（原「購買須知」）：不要「← 購買須知」那一列，改成頁面頂端的大標題；
+   標題／導言／目錄三欄，和下面每一節的「編號標題／說明／重點」對齊 ===== */
+#v-info .shopv::before,#v-info .shopv::after{display:none}
+#v-info .itop{margin-top:calc(var(--hdh) - var(--cs) + 28px)}
+.ititle{font:500 18px/1.3 var(--sans);letter-spacing:-.01em;margin:0;color:var(--ink)}
+:root[lang="zh-Hant"] .ititle{font-size:18px;letter-spacing:.06em}
+@media(min-width:760px){
+  .itop{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:16px;align-items:start;margin-bottom:56px}
+  .ititle{grid-column:span 3;font-size:20px}
+  :root[lang="zh-Hant"] .ititle{font-size:20px}
+  .itop .ilead{grid-column:span 5;max-width:none;padding-top:4px}
+  .itop .inav{grid-column:span 4;justify-self:end;width:100%;max-width:360px;align-items:flex-start;padding-top:8px}
+}
+
+/* ===== 頁尾：兩個網站用同一套欄位（由左往右排，不留空欄）；底部多留空間，不貼底 ===== */
+footer{padding-bottom:48px}
+@media(max-width:899px){footer{padding-bottom:32px}}   /* 手機：body 已替底部選單留了空間 */
+@media(min-width:900px){
+  body[data-site="portfolio"] footer .fconn{grid-column:1 / span 3}
+  body[data-site="portfolio"] footer .fnews{grid-column:4 / span 4}
+  footer{padding-bottom:64px}
+}
+@media(min-width:900px) and (max-width:1199px){
+  body[data-site="portfolio"] footer .fnews{grid-column:4 / span 6}
+}
+
+/* ===== 實體作品卡片：連結區＋下方「加入購物車」 ===== */
+.xin{display:flex;flex-direction:column;gap:6px;min-width:0;color:inherit}
+.xi:hover .xtt{text-decoration:none}
+.xin:hover .xtt{text-decoration:underline;text-underline-offset:3px}
+.xi>.qb{align-self:flex-start;margin:6px 0 0}
+
+/* ===== 數位檔案：每個系列前一列（系列名稱＋到作品網站看系列） ===== */
+.xg{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:22px 0 8px;border-bottom:1px solid var(--line)}
+.xg:first-child,.xr.xh+.xg{padding-top:14px}
+.xg .xn{font:400 11px var(--mono);letter-spacing:.06em;color:var(--mute)}
+.xg .xt{font:400 18px/1.2 var(--serif)}
+.xg .xd{color:var(--mute);margin-left:8px;font-size:12px}
+:root[lang="zh-Hant"] .xg .xt{font-size:15px}
+@media(max-width:759px){.xg{flex-direction:column;gap:4px}}
+
+/* ===== 購物車與訂單頁：總計、表單標題不要太粗（原本 600，中文糊成一塊） ===== */
+.srow.tot,.cof legend,.bagright .cof legend{font-weight:500}
+:root[lang="zh-Hant"] .srow.tot,:root[lang="zh-Hant"] .cof legend{font-weight:400}
+.srow.tot{font-size:14px}
+
+/* ===== 購買須知彈出視窗（購物車頁「查看詳情」） ===== */
+.polk{background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.poldlg{border:0;padding:0;width:min(560px,calc(100% - 32px));max-height:min(80vh,720px);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.poldlg::backdrop{background:rgba(20,20,20,.35)}
+.poldlg[open]{display:flex;flex-direction:column}
+.pdh{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--ink)}
+.pdh h2{font:500 12px var(--sans);letter-spacing:.04em;margin:0}
+.pdx{font:300 26px/1 var(--sans);padding:0 2px;color:var(--ink);background:none;border:0;cursor:pointer}
+.pdx:hover{opacity:.6}
+.pdb{overflow:auto;padding:4px 20px 22px}
+.pds{padding:16px 0 4px;border-bottom:1px solid var(--line)}
+.pds:last-child{border-bottom:0}
+.pds h3{font:400 11px var(--mono);letter-spacing:.06em;margin:0 0 8px;white-space:pre-wrap}
+.pds p{margin:0 0 8px;line-height:1.65;max-width:none}
+.pds div.kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line)}
+.pds .kv .up{font:400 10px var(--mono);letter-spacing:.06em;color:var(--mute)}
+.pds .kv>span:last-child{text-align:right}
+:root[lang="zh-Hant"] .pds p{line-height:1.8}
+:root[lang="zh-Hant"] .pdh h2{font-weight:400;letter-spacing:.08em}
+.poldlg{position:fixed;inset:0;margin:auto;height:fit-content}

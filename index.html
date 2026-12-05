@@ -26,7 +26,7 @@
     <a id="name" href="#/" aria-label="Home"></a>
     <button type="button" class="back" id="back" aria-label="Back" hidden>←</button>
   </div>
-  <div>
+  <div class="henq">
     <div id="enq">Enquiries</div>
     <a id="mail"></a>
   </div>
@@ -44,7 +44,7 @@
 <div id="pline" hidden></div>
 
 <div class="page">
-<section id="v-work"><div id="ov"></div><div id="grid" hidden></div></section>
+<section id="v-work"><div id="ovc" class="ovc"></div><div id="ov"></div><div id="grid" hidden></div></section>
 <section id="v-project" hidden></section>
 
 <section id="v-archive" hidden>
@@ -89,8 +89,11 @@
 </section>
 
 <footer>
-  <div class="up">Newsletter</div>
-  <div>
+  <!-- 頁尾（依設計稿）：Help（購買須知各節）／Connect（Instagram、Email）／電子報／版權與時間；Help、Connect 的連結由 app.js 填入 -->
+  <div class="fhelp"><div class="up">Help</div><ul class="flist" id="f-help"></ul></div>
+  <div class="fconn"><div class="up">Connect</div><ul class="flist" id="f-conn"></ul></div>
+  <div class="fnews">
+    <div class="up">Newsletter</div>
     <p style="max-width:28em">Subscribe to The Dispatch: new work, shop updates, and the notes behind the pictures.</p>
     <form class="nl" id="nl">
       <input type="email" placeholder="Email" aria-label="Email" required>
